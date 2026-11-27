@@ -12,7 +12,6 @@ const QUIZ_DATA = {
       subtitle: "ทุกอย่างรอบตัวเธอเป็นสีเทา แต่มือของเธอยังขยับได้ และยังมีอะไรให้ทำอีกเยอะ",
       symbol: "🌌",
       art: "assets/seen1.gif",
-      video: "assets/seen1.mp4", // used when this file exists (much lighter than the GIF)
       completeQuote: "ดูเหมือนคุณกำลังตื่นเต้นกับเส้นทางที่คุณเลือกนะ",
       rabbitQuote: "“การเดินทางของเรายังอีกยาวไกล อย่าพึ่งท้อแล้วไปกันต่อ!”",
       colorPercent: 20,
@@ -67,7 +66,6 @@ const QUIZ_DATA = {
       subtitle: "เดินไปได้ไม่กี่ก้าว เธอก็เจอคนที่ต้องการความช่วยเหลือทุกมุมถนน",
       symbol: "🏙️",
       art: "assets/seen2.gif",
-      video: "assets/seen2.mp4", // used when this file exists (much lighter than the GIF)
       completeQuote: "ไม่ว่าใคร ๆ ก็มีปัญหากันทั้งนั้น คุณว่าไหม?",
       rabbitQuote: "“แต่ไม่เป็นไรนะ ทุกปัญหารล้วนมีทางออก ขอแค่ค้นพบให้เจอ”",
       colorPercent: 40,
@@ -122,7 +120,6 @@ const QUIZ_DATA = {
       subtitle: "ดวงไฟพาเธอเดินเข้าไปในย่านที่ใกล้ตัวเธอที่สุด เผยความถนัดและหัวใจที่แท้จริง",
       symbol: "🎨",
       art: "assets/seen3.gif",
-      video: "assets/seen3.mp4", // used when this file exists (much lighter than the GIF)
       completeQuote: "ทุกการเดินทางล้วนเจอสิ่งที่ 'ชอบ' และ 'ไม่ชอบ' เพื่อให้เราเติบโต",
       rabbitQuote: "“อย่ายอมแพ้จนกว่าจะเจอ สีของความฝันละ!”",
       colorPercent: 60,
@@ -165,7 +162,6 @@ const QUIZ_DATA = {
       subtitle: "ประตูหินเปิดออก และเธอไม่ได้เดินต่อคนเดียวอีกแล้ว",
       symbol: "🤝",
       art: "assets/seen4.gif",
-      video: "assets/seen4.mp4", // used when this file exists (much lighter than the GIF)
       completeQuote: "ระหว่างทางเราอาจได้พบเจอมิตรภาพและความสัมพันธ์ที่แสนมีค่า",
       rabbitQuote: "“เราสามารถทำเรื่องที่ดูเหมือนฝันได้อย่างง่ายดาย หากเราทำไปด้วยกัน”",
       colorPercent: 80,
@@ -207,7 +203,6 @@ const QUIZ_DATA = {
       subtitle: "ฟ้ามืดลงแล้ว ไฟทั่วเมืองเริ่มติด เหลือแค่เวทีใหญ่ที่ยังว่างอยู่",
       symbol: "✨",
       art: "assets/seen5.gif",
-      video: "assets/seen5.mp4", // used when this file exists (much lighter than the GIF)
       completeQuote: "เมื่อค้นพบสิ่งที่ซ่อนอยู่ สีที่แท้จริงของคุณจะปรากฏ",
       rabbitQuote: "“แต่นี่ยังไม่ใช่จุดสิ้นสุดหรอกนะ.... คุณต้องไปรับบัตรผ่านนักผจญภัยก่อน!”",
       colorPercent: 90, // the last 10% comes back in the paint mini-game
