@@ -1,0 +1,702 @@
+/* ============================================================
+   CHARACTER CARD REVEAL (see card.js)
+   Card style: solid branch color, same-hue decorations, color name
+   on top, big character in the middle, title at the bottom.
+   Sizes inside the card use cqw (= % of the card width).
+   ============================================================ */
+
+#screenCard {
+  --card: #2563EB;
+  align-items: center;
+  text-align: center;
+  overflow: hidden !important;
+  padding-bottom: 20px;
+}
+
+/* ---------- header ---------- */
+.tc-head {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.tc-head .chapter-badge {
+  margin-bottom: 0;
+  background: rgba(20, 14, 48, 0.7);
+  border: 1px solid rgba(255, 213, 79, 0.35);
+}
+
+.tc-title {
+  font-family: var(--display-font);
+  font-size: clamp(1.4rem, 3.4vh, 1.9rem);
+  line-height: 1.6;
+  color: #fff;
+  text-shadow: 0 3px 16px rgba(0, 0, 0, 0.75);
+}
+
+.tc-sub {
+  font-size: 0.88rem;
+  color: #e2e8f0;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+  min-height: 1.4em;
+}
+
+/* ---------- stage ---------- */
+.tc-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 0 12px;
+  perspective: 1200px;
+}
+
+/* light rays spinning behind the card (in the card's color) */
+.tc-rays {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(140vw, 900px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) scale(0.6);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--card) 55%, white) 0%, transparent 38%),
+    repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--card) 70%, white) 0deg 7deg, transparent 7deg 20deg);
+  -webkit-mask-image: radial-gradient(circle, #000 12%, transparent 62%);
+  mask-image: radial-gradient(circle, #000 12%, transparent 62%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0; /* always behind the card */
+  transition: opacity 0.8s ease, transform 1s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.tc-stage.is-revealed .tc-rays {
+  opacity: 0.55;
+  transform: translate(-50%, -50%) scale(1);
+  animation: tcRaysSpin 30s linear infinite;
+}
+
+@keyframes tcRaysSpin {
+  to { transform: translate(-50%, -50%) scale(1) rotate(360deg); }
+}
+
+/* ---------- tilt wrapper ---------- */
+.tc-tilt {
+  --rx: 0deg;
+  --ry: 0deg;
+  --mx: 50%;
+  --my: 50%;
+  position: relative;
+  height: min(100%, 64vh, 500px);
+  aspect-ratio: 5 / 7;
+  max-width: 82vw;
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transform-style: preserve-3d;
+  transition: transform 0.25s ease-out;
+  z-index: 2;
+}
+
+/* drops in face-down */
+.tc-tilt.is-entering {
+  animation: tcDropIn 1.2s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+
+@keyframes tcDropIn {
+  0% { opacity: 0; transform: translateY(-60px) scale(0.5) rotateZ(-14deg); }
+  60% { opacity: 1; transform: translateY(8px) scale(1.04) rotateZ(3deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotateZ(0deg); }
+}
+
+/* gentle floating sway while nobody touches it */
+.tc-tilt.is-revealed:not(.is-tilting) {
+  animation: tcIdle 6s ease-in-out infinite;
+}
+
+@keyframes tcIdle {
+  0%, 100% { transform: rotateX(4deg) rotateY(-8deg) translateY(0); }
+  50% { transform: rotateX(-3deg) rotateY(8deg) translateY(-8px); }
+}
+
+/* ---------- the card (flips) ---------- */
+.tc-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.9s cubic-bezier(0.3, 1.35, 0.4, 1);
+  container-type: inline-size;
+  cursor: pointer;
+  outline: none;
+}
+
+.tc-card.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.tc-card.no-anim {
+  transition: none;
+}
+
+.tc-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 6cqw;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  isolation: isolate;
+  /* lift the face a hair so front/back never flicker into each other */
+  transform: translateZ(1px);
+  box-shadow:
+    0 2cqw 0 rgba(0, 0, 0, 0.12),
+    0 8cqw 16cqw rgba(0, 0, 0, 0.45),
+    0 0 14cqw color-mix(in srgb, var(--card) 55%, transparent);
+}
+
+/* ---------- FRONT ---------- */
+.tc-front {
+  background:
+    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--card) 45%, white) 0%, var(--card) 52%, color-mix(in srgb, var(--card) 72%, black) 100%);
+  color: #fff;
+}
+
+.tc-deco {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.tc-deco-item {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  color: color-mix(in srgb, var(--card) 45%, white);
+  opacity: 0.6;
+  animation: tcDecoFloat 6s ease-in-out infinite alternate;
+}
+
+@keyframes tcDecoFloat {
+  0% { transform: translate(-50%, -50%) rotate(0deg) scale(0.9); opacity: 0.35; }
+  100% { transform: translate(-50%, calc(-50% - 2cqw)) rotate(25deg) scale(1.1); opacity: 0.75; }
+}
+
+/* white inner border like a trading card */
+.tc-frame {
+  position: absolute;
+  inset: 3.5cqw;
+  border: 0.6cqw solid rgba(255, 255, 255, 0.55);
+  border-radius: 4cqw;
+  pointer-events: none;
+}
+
+.tc-frame.gold {
+  border-color: rgba(226, 189, 82, 0.8);
+  box-shadow: inset 0 0 0 1.2cqw rgba(226, 189, 82, 0.12);
+}
+
+.tc-label {
+  position: absolute;
+  top: 7cqw;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6cqw;
+  z-index: 2;
+}
+
+.tc-color-en {
+  font-family: var(--accent-font);
+  font-size: 4.6cqw;
+  font-weight: 700;
+  letter-spacing: 0.45em;
+  padding-left: 0.45em;
+  text-shadow: 0 0.6cqw 2cqw rgba(0, 0, 0, 0.25);
+}
+
+.tc-color-th {
+  font-size: 3.2cqw;
+  opacity: 0.9;
+}
+
+/* character */
+.tc-art {
+  position: absolute;
+  top: 17%;
+  bottom: 31%;
+  left: 7%;
+  right: 7%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+}
+
+.tc-art-glow {
+  position: absolute;
+  inset: 0 6%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0.15) 45%, transparent 70%);
+  animation: tcGlowPulse 2.8s ease-in-out infinite alternate;
+}
+
+@keyframes tcGlowPulse {
+  0% { transform: scale(0.88); opacity: 0.6; }
+  100% { transform: scale(1.08); opacity: 1; }
+}
+
+.tc-char {
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  transform-origin: 50% 90%;
+  filter: drop-shadow(0 2.5cqw 3cqw rgba(0, 0, 0, 0.28));
+  animation: tcCharBob 3.2s ease-in-out infinite;
+}
+
+/* ---------- each character moves in its own way ---------- */
+/* DGA: wobbly jelly */
+.tc-card[data-branch="DGA"] .tc-char,
+.archetype-character-img.motion-DGA { --motion: motionJelly 2.4s ease-in-out infinite; animation: var(--motion); }
+/* DGD: floating cloak, gentle sway */
+.tc-card[data-branch="DGD"] .tc-char,
+.archetype-character-img.motion-DGD { --motion: motionFloat 3s ease-in-out infinite alternate; animation: var(--motion); }
+/* IGD: happy hops */
+.tc-card[data-branch="IGD"] .tc-char,
+.archetype-character-img.motion-IGD { --motion: motionHop 1.6s cubic-bezier(0.3, 0.7, 0.4, 1) infinite; animation: var(--motion); }
+/* AFX: energetic bounce and tilt */
+.tc-card[data-branch="AFX"] .tc-char,
+.archetype-character-img.motion-AFX { --motion: motionBounce 1.3s ease-in-out infinite; animation: var(--motion); }
+/* DEN: dancing sway */
+.tc-card[data-branch="DEN"] .tc-char,
+.archetype-character-img.motion-DEN { --motion: motionDance 1.8s ease-in-out infinite alternate; animation: var(--motion); }
+
+.archetype-character-img.motion-DGA,
+.archetype-character-img.motion-DGD,
+.archetype-character-img.motion-IGD,
+.archetype-character-img.motion-AFX,
+.archetype-character-img.motion-DEN {
+  transform-origin: 50% 90%;
+}
+
+/* result page: pop in first, then start moving */
+.traveler-id-card .archetype-character-img.archetype-character-img {
+  animation: charPopIn 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) both, var(--motion, tcCharBob 3.2s ease-in-out infinite);
+  animation-delay: 0.15s, 1s;
+}
+
+@keyframes motionJelly {
+  0%, 100% { transform: scale(1, 1) translateY(0); }
+  25% { transform: scale(1.07, 0.93) translateY(2px); }
+  50% { transform: scale(0.94, 1.06) translateY(-10px); }
+  75% { transform: scale(1.03, 0.97) translateY(0); }
+}
+
+@keyframes motionFloat {
+  0% { transform: translateY(0) rotate(-3deg) skewX(1.5deg); }
+  100% { transform: translateY(-14px) rotate(3deg) skewX(-1.5deg); }
+}
+
+@keyframes motionHop {
+  0% { transform: translateY(0) scale(1.06, 0.94); }
+  30% { transform: translateY(-20px) scale(0.96, 1.05); }
+  55% { transform: translateY(0) scale(1.07, 0.93); }
+  70% { transform: translateY(-5px) scale(1, 1); }
+  100% { transform: translateY(0) scale(1.06, 0.94); }
+}
+
+@keyframes motionBounce {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1.04, 0.96); }
+  25% { transform: translateY(-16px) rotate(-8deg) scale(0.97, 1.03); }
+  50% { transform: translateY(0) rotate(0deg) scale(1.05, 0.95); }
+  75% { transform: translateY(-10px) rotate(8deg) scale(0.98, 1.02); }
+}
+
+@keyframes motionDance {
+  0% { transform: translateX(-6px) rotate(-9deg); }
+  50% { transform: translateX(0) translateY(-8px) rotate(0deg); }
+  100% { transform: translateX(6px) rotate(9deg); }
+}
+
+/* ---------- glowing ring orbiting the character ---------- */
+/* drawn twice: back half behind the character, front half in front */
+.tc-orbit {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 92%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) rotate(-10deg) scaleY(0.3);
+  clip-path: inset(0 0 50% 0);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.tc-orbit.front {
+  clip-path: inset(50% 0 0 0);
+  z-index: 2;
+}
+
+.tc-orbit::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 0.9cqw solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 3cqw rgba(255, 255, 255, 0.55), inset 0 0 3cqw rgba(255, 255, 255, 0.35);
+}
+
+.tc-orbit span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3cqw;
+  height: 3cqw;
+  margin: -1.5cqw 0 0 -1.5cqw;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 2cqw #fff, 0 0 4cqw color-mix(in srgb, var(--card) 40%, white);
+  animation: tcOrbitSpin 4s linear infinite;
+}
+
+.tc-orbit span:nth-child(2) { animation-delay: -1.33s; }
+.tc-orbit span:nth-child(3) { animation-delay: -2.66s; width: 2cqw; height: 2cqw; margin: -1cqw 0 0 -1cqw; }
+
+@keyframes tcOrbitSpin {
+  from { transform: rotate(0deg) translateX(39cqw) rotate(0deg) scaleY(3.3); }
+  to { transform: rotate(360deg) translateX(39cqw) rotate(-360deg) scaleY(3.3); }
+}
+
+/* ---------- little lights rising around the character ---------- */
+.tc-rise {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.tc-rise-dot {
+  position: absolute;
+  bottom: 0;
+  width: var(--size, 1.5cqw);
+  height: var(--size, 1.5cqw);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 1.6cqw #fff, 0 0 3.5cqw color-mix(in srgb, var(--card) 45%, white);
+  opacity: 0;
+  animation: tcRiseUp 3.5s linear infinite;
+}
+
+@keyframes tcRiseUp {
+  0% { transform: translate(0, 0) scale(0.5); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translate(var(--drift, 0), -62cqw) scale(1.1); opacity: 0; }
+}
+
+/* save button */
+.tc-save-btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+@keyframes tcCharBob {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-3cqw) rotate(1.5deg); }
+}
+
+/* bottom text */
+.tc-bottom {
+  position: absolute;
+  left: 7cqw;
+  right: 7cqw;
+  bottom: 7.5cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.4cqw;
+  z-index: 2;
+}
+
+.tc-code {
+  padding: 0.6cqw 3.2cqw;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  border: 0.4cqw solid rgba(255, 255, 255, 0.5);
+  font-family: var(--accent-font);
+  font-size: 3.4cqw;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+.tc-name {
+  font-family: var(--display-font);
+  font-size: 6.4cqw;
+  line-height: 1.5;
+  font-weight: 700;
+  text-shadow: 0 0.6cqw 2.4cqw rgba(0, 0, 0, 0.35);
+}
+
+.tc-meaning {
+  font-size: 3.4cqw;
+  line-height: 1.6;
+  opacity: 0.95;
+  text-shadow: 0 0.4cqw 1.6cqw rgba(0, 0, 0, 0.3);
+}
+
+/* twinkling sparkles over the art */
+.tc-sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.tc-twinkle {
+  position: absolute;
+  color: #fff;
+  text-shadow: 0 0 2cqw #fff, 0 0 4cqw color-mix(in srgb, var(--card) 40%, white);
+  transform: scale(0);
+  animation: tcTwinkle 2.4s ease-in-out infinite;
+}
+
+@keyframes tcTwinkle {
+  0%, 100% { transform: scale(0) rotate(0deg); opacity: 0; }
+  45% { transform: scale(1.2) rotate(90deg); opacity: 1; }
+  60% { transform: scale(0.9) rotate(120deg); opacity: 0.9; }
+}
+
+/* holographic foil that follows the pointer */
+.tc-holo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0.28;
+  background:
+    linear-gradient(115deg,
+      transparent 25%,
+      rgba(255, 80, 180, 0.45) 38%,
+      rgba(80, 220, 255, 0.45) 46%,
+      rgba(255, 240, 90, 0.45) 54%,
+      rgba(150, 255, 160, 0.4) 62%,
+      transparent 75%);
+  background-size: 260% 260%;
+  background-position: var(--mx) var(--my);
+  transition: background-position 0.15s ease-out;
+}
+
+.tc-tilt.is-revealed:not(.is-tilting) .tc-holo {
+  animation: tcHoloMove 6s ease-in-out infinite;
+}
+
+@keyframes tcHoloMove {
+  0%, 100% { background-position: 10% 20%; }
+  50% { background-position: 90% 80%; }
+}
+
+/* shiny light sweep every few seconds */
+.tc-shine {
+  position: absolute;
+  inset: -20%;
+  pointer-events: none;
+  z-index: 5;
+  background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.55) 48%, rgba(255, 255, 255, 0.85) 50%, rgba(255, 255, 255, 0.55) 52%, transparent 60%);
+  transform: translateX(-70%);
+  animation: tcShine 4.2s ease-in-out 1.6s infinite;
+}
+
+@keyframes tcShine {
+  0% { transform: translateX(-70%); }
+  35%, 100% { transform: translateX(70%); }
+}
+
+/* ---------- BACK (event logo) ---------- */
+.tc-back {
+  transform: rotateY(180deg) translateZ(1px);
+  background:
+    radial-gradient(circle at 50% 45%, #46318f 0%, #221650 55%, #120b2e 100%);
+  color: #ffe7a3;
+}
+
+.tc-back-pattern {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(rgba(255, 213, 79, 0.35) 0.5cqw, transparent 0.7cqw),
+    radial-gradient(rgba(255, 126, 187, 0.25) 0.4cqw, transparent 0.6cqw);
+  background-size: 9cqw 9cqw, 13cqw 13cqw;
+  background-position: 0 0, 4cqw 6cqw;
+  opacity: 0.8;
+}
+
+.tc-back-top,
+.tc-back-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  font-family: var(--accent-font);
+  letter-spacing: 0.25em;
+  z-index: 2;
+}
+
+.tc-back-top {
+  top: 9cqw;
+  font-size: 3.6cqw;
+  font-weight: 700;
+}
+
+.tc-back-bottom {
+  bottom: 9cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 1cqw;
+  font-size: 3cqw;
+}
+
+.tc-back-bottom strong {
+  font-size: 3.6cqw;
+  letter-spacing: 0.12em;
+  color: #fff;
+}
+
+.tc-back-logo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 92%;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 0 4cqw rgba(255, 126, 187, 0.45)) drop-shadow(0 0 6cqw rgba(56, 189, 248, 0.35));
+  animation: tcLogoFloat 4s ease-in-out infinite alternate;
+  z-index: 2;
+}
+
+/* light ribbons flying into the logo (card.js playLogoRibbons) */
+.tc-back-fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* logo waits hidden until the ribbons meet, then pops in like on the first screen */
+.tc-back-logo.is-waiting {
+  opacity: 0;
+  animation: none;
+  transform: translate(-50%, -50%) scale(0.6) rotate(-4deg);
+}
+
+.tc-back-logo.is-arriving {
+  animation:
+    tcLogoArrive 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) both,
+    tcLogoFloat 4s ease-in-out 0.9s infinite alternate;
+}
+
+@keyframes tcLogoArrive {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6) rotate(-4deg); filter: brightness(2.2) drop-shadow(0 0 8cqw #fff); }
+  60% { opacity: 1; transform: translate(-50%, -50%) scale(1.06) rotate(1deg); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0deg); filter: drop-shadow(0 0 4cqw rgba(255, 126, 187, 0.45)) drop-shadow(0 0 6cqw rgba(56, 189, 248, 0.35)); }
+}
+
+@keyframes tcLogoFloat {
+  0% { transform: translate(-50%, -50%) scale(0.97) rotate(-1.5deg); }
+  100% { transform: translate(-50%, -52%) scale(1.03) rotate(1.5deg); }
+}
+
+/* ---------- burst on reveal ---------- */
+.tc-burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.tc-burst-star,
+.tc-burst-dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  animation: tcBurstFly 1.5s cubic-bezier(0.15, 0.8, 0.3, 1) forwards;
+}
+
+.tc-burst-star {
+  font-size: 1.2rem;
+  text-shadow: 0 0 10px currentColor;
+}
+
+.tc-burst-dot {
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+}
+
+@keyframes tcBurstFly {
+  0% { transform: translate(-50%, -50%) scale(0.3) rotate(0deg); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 40px)) scale(1) rotate(var(--rot)); opacity: 0; }
+}
+
+/* ---------- footer buttons ---------- */
+.tc-foot {
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.tc-flip-btn {
+  flex: 0 0 auto;
+  padding: 8px 16px;
+  border-radius: var(--radius-full);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(20, 14, 48, 0.7);
+  color: #fff;
+  font-family: var(--primary-font);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.tc-flip-btn:hover {
+  background: rgba(63, 34, 120, 0.9);
+  transform: translateY(-2px);
+}
+
+.tc-next-btn {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  padding: 10px 52px 10px 16px;
+  font-size: clamp(0.9rem, 3.9vw, 1.05rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-rays,
+  .tc-deco-item,
+  .tc-char,
+  .tc-orbit span,
+  .tc-rise-dot,
+  .archetype-character-img,
+  .tc-art-glow,
+  .tc-twinkle,
+  .tc-shine,
+  .tc-back-logo,
+  .tc-tilt.is-revealed:not(.is-tilting) {
+    animation: none !important;
+  }
+}

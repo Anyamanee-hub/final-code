@@ -1,0 +1,1056 @@
+/* ============================================================
+   MINI-GAMES BETWEEN CHAPTERS (see minigames.js)
+   Loaded after style.css, so rules here refine the old ones.
+   ============================================================ */
+
+.mg-screen .minigame-content {
+  gap: 12px;
+}
+
+.mg-screen .minigame-desc {
+  max-width: 340px;
+  line-height: 1.5;
+}
+
+.gold-text {
+  color: var(--color-gold);
+}
+
+/* ---------- Intro card (shown before each game) ---------- */
+.mg-intro {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(10, 6, 30, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: mgFadeIn 0.35s ease both;
+}
+
+.mg-intro.is-leaving {
+  animation: mgFadeOut 0.35s ease both;
+}
+
+.mg-intro-card {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  padding: 26px 22px 22px;
+  border-radius: 26px;
+  text-align: center;
+  color: #fff;
+  background: linear-gradient(160deg, rgba(63, 34, 120, 0.95), rgba(24, 17, 60, 0.95));
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 40px rgba(168, 85, 247, 0.25);
+  animation: mgCardPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.mg-intro-badge {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 14px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(90deg, #ff7ebb, #ffd54f);
+  color: #2b1b48;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.mg-intro-icon {
+  font-size: 2.8rem;
+  line-height: 1;
+  margin-bottom: 8px;
+  animation: mgIconBounce 1.6s ease-in-out infinite;
+}
+
+.mg-intro-title {
+  font-family: var(--display-font);
+  font-size: 1.35rem;
+  margin-bottom: 6px;
+}
+
+.mg-intro-desc {
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: #e2e8f0;
+  margin-bottom: 14px;
+}
+
+.mg-intro-start {
+  margin-top: 16px;
+}
+
+/* little animated "how to play" demos */
+.mg-intro-demo {
+  position: relative;
+  width: 150px;
+  height: 92px;
+  margin: 0 auto;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px dashed rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+}
+
+.demo-hand {
+  position: absolute;
+  font-size: 1.5rem;
+  left: 58%;
+  top: 46%;
+  animation: demoTap 1.3s ease-in-out infinite;
+}
+
+.demo-hand.slide {
+  top: 52%;
+  animation: demoSlide 2.4s ease-in-out infinite;
+}
+
+.demo-hand.rub {
+  top: 40%;
+  animation: demoRub 1.6s ease-in-out infinite;
+}
+
+.demo-dot {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: #bba14f;
+}
+
+.demo-ring {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  animation: demoRing 1.3s linear infinite;
+}
+
+.demo-drop {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  animation: demoFall 1.4s linear infinite;
+}
+
+.demo-drop.d1 { left: 30%; background: #ff7ebb; }
+.demo-drop.d2 { left: 62%; background: #38bdf8; animation-delay: 0.7s; }
+
+.demo-jar {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  width: 30px;
+  height: 30px;
+  margin-left: -15px;
+  border: 2px solid #fff;
+  border-radius: 6px 6px 10px 10px;
+  background: linear-gradient(transparent 45%, #ffd54f 45%, #ff7ebb 75%, #a855f7);
+  animation: demoJar 2.4s ease-in-out infinite;
+}
+
+.demo-swatch {
+  position: absolute;
+  inset: 14px 18px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #ff7ebb, #ffd54f, #38bdf8, #a855f7) 0 0 / 100% 100%, #64748b;
+  -webkit-mask-image: linear-gradient(90deg, #000 40%, rgba(0, 0, 0, 0.25) 60%);
+  mask-image: linear-gradient(90deg, #000 40%, rgba(0, 0, 0, 0.25) 60%);
+  animation: demoSwatch 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes demoTap {
+  0%, 60%, 100% { transform: translate(0, 0) scale(1); }
+  78% { transform: translate(-4px, -6px) scale(0.85); }
+}
+
+@keyframes demoRing {
+  0% { transform: scale(2.6); border-color: #fff; opacity: 0.4; }
+  75% { border-color: #fff; }
+  80%, 100% { transform: scale(1); border-color: #ffd54f; opacity: 1; box-shadow: 0 0 12px #ffd54f; }
+}
+
+@keyframes demoFall {
+  0% { top: -14px; opacity: 1; }
+  80% { top: 58px; opacity: 1; }
+  100% { top: 62px; opacity: 0; }
+}
+
+@keyframes demoSlide {
+  0%, 100% { left: 26%; }
+  50% { left: 62%; }
+}
+
+@keyframes demoJar {
+  0%, 100% { transform: translateX(-28px); }
+  50% { transform: translateX(14px); }
+}
+
+@keyframes demoRub {
+  0%, 100% { left: 18%; }
+  50% { left: 66%; }
+}
+
+@keyframes demoSwatch {
+  0% { -webkit-mask-position: 0 0; mask-position: 0 0; filter: grayscale(0.8); }
+  100% { filter: grayscale(0); }
+}
+
+@keyframes mgFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes mgFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes mgCardPop {
+  0% { opacity: 0; transform: translateY(20px) scale(0.85); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes mgIconBounce {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-6px) rotate(-6deg); }
+}
+
+/* ---------- Skip button ---------- */
+.mg-skip {
+  position: absolute;
+  right: 18px;
+  bottom: 16px;
+  z-index: 40;
+  padding: 8px 16px;
+  border-radius: var(--radius-full);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(20, 14, 48, 0.75);
+  color: #e2e8f0;
+  font-family: var(--primary-font);
+  font-size: 0.82rem;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: opacity 0.4s ease, transform 0.4s ease, background 0.2s ease;
+}
+
+.mg-skip.show {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.mg-skip:hover {
+  background: rgba(63, 34, 120, 0.9);
+}
+
+/* ---------- Floating feedback text ---------- */
+.mg-feedback {
+  min-height: 1.6em;
+  font-family: var(--display-font);
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-align: center;
+  color: #fff;
+  opacity: 0;
+  transform: translateY(6px) scale(0.9);
+  transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  pointer-events: none;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+}
+
+.mg-feedback.show {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.mg-feedback.good {
+  color: var(--color-gold);
+}
+
+.mg-feedback.miss {
+  color: #cbd5e1;
+  font-size: 0.95rem;
+}
+
+.mg-feedback.big {
+  font-size: 1.3rem;
+}
+
+/* ============================================================
+   1) RHYTHM DOOR
+   ============================================================ */
+.mg-screen .stone-door-container {
+  width: 220px;
+  height: 310px;
+  margin: 6px auto 0;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* the magic room behind the door: dark violet so the guide light glows */
+.mg-screen .door-portal-glow {
+  background:
+    radial-gradient(circle at 50% 62%, rgba(255, 236, 170, 0.35) 0%, rgba(255, 236, 170, 0) 40%),
+    radial-gradient(circle at 50% 60%, #3b1d6e 0%, #1c1140 60%, #5b2a86 100%);
+  overflow: hidden;
+}
+
+.portal-rays {
+  position: absolute;
+  inset: -40%;
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255, 213, 79, 0.16) 0deg 8deg, transparent 8deg 24deg);
+  animation: portalSpin 14s linear infinite;
+}
+
+@keyframes portalSpin {
+  to { transform: rotate(360deg); }
+}
+
+.portal-mascot-img {
+  position: absolute;
+  left: 50%;
+  bottom: -8%;
+  height: 118%;
+  transform: translateX(-50%) scale(0.4);
+  transform-origin: 50% 90%;
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 0.8s ease 0.6s, transform 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.6s;
+}
+
+.stone-door-container.door-open .portal-mascot-img {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+}
+
+/* knocker moves to the middle of the door so the light ring fits */
+.mg-screen .door-handle {
+  left: 50%;
+  top: 150px;
+  width: 30px;
+  height: 40px;
+  margin-left: -15px;
+  overflow: visible;
+  transition: box-shadow 0.15s ease;
+  z-index: 3;
+}
+
+.mg-screen .knocker-ring {
+  width: 20px;
+  height: 24px;
+}
+
+.knock-approach {
+  position: absolute;
+  left: 50%;
+  top: 60%;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.5), inset 0 0 10px rgba(255, 255, 255, 0.3);
+  transform: translate(-50%, -50%) scale(3);
+  opacity: 0;
+  pointer-events: none;
+  transition: border-color 0.08s ease, box-shadow 0.08s ease;
+}
+
+.stone-door-container.beat-now .knock-approach {
+  border-color: #ffd54f;
+  box-shadow: 0 0 20px #ffd54f, 0 0 40px rgba(255, 213, 79, 0.6), inset 0 0 12px rgba(255, 213, 79, 0.6);
+}
+
+.stone-door-container.beat-now .door-handle {
+  box-shadow: 0 0 22px 6px rgba(255, 213, 79, 0.65);
+}
+
+/* runes carved in the door */
+.door-runes {
+  position: absolute;
+  top: 58px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  z-index: 2;
+}
+
+.door-rune {
+  font-size: 1.5rem;
+  color: rgba(40, 20, 10, 0.45);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: color 0.3s ease, text-shadow 0.3s ease, transform 0.3s ease;
+}
+
+.door-rune.lit {
+  color: #ffe58a;
+  text-shadow: 0 0 10px #ffd54f, 0 0 22px #ff7ebb;
+  animation: runePop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes runePop {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.5); }
+  100% { transform: scale(1); }
+}
+
+.door-particles-wrap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.door-spark {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  font-size: 0.9rem;
+  animation: doorSparkFly 0.85s ease-out forwards;
+}
+
+@keyframes doorSparkFly {
+  0% { transform: translate(-50%, -50%) scale(0.6); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.2); opacity: 0; }
+}
+
+.mg-screen .knock-pill {
+  width: 34px;
+  height: 10px;
+}
+
+/* ============================================================
+   2) CATCH THE COLOR DROPS
+   ============================================================ */
+.catch-hud {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.catch-score {
+  flex-shrink: 0;
+  padding: 5px 12px;
+  border-radius: var(--radius-full);
+  background: rgba(20, 14, 48, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 0.9rem;
+}
+
+.catch-score strong {
+  color: var(--color-gold);
+  font-size: 1.05rem;
+}
+
+.catch-timer {
+  flex: 1;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.15);
+  overflow: hidden;
+}
+
+.catch-timer-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #38bdf8, #a855f7, #ff7ebb);
+  transition: width 0.1s linear;
+}
+
+.catch-arena {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  height: clamp(300px, 50vh, 480px);
+  border-radius: 24px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(255, 213, 79, 0.12), transparent 60%),
+    linear-gradient(180deg, rgba(20, 12, 50, 0.25), rgba(20, 12, 50, 0.6));
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.35), 0 10px 30px rgba(0, 0, 0, 0.35);
+  touch-action: none;
+  cursor: grab;
+}
+
+#catchCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.catch-arena .mg-feedback {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 32%;
+}
+
+/* ============================================================
+   3) PAINT THE CITY BACK
+   ============================================================ */
+.mg-screen .paint-canvas-wrapper {
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  aspect-ratio: 16 / 11;
+  touch-action: none;
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5), 0 0 30px rgba(168, 85, 247, 0.25);
+}
+
+.paint-city-color {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  z-index: 1;
+}
+
+.mg-screen #scratchPaintCanvas {
+  z-index: 2;
+  transition: opacity 1.4s ease;
+}
+
+#paintFxCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* the celebration no longer hides the restored painting */
+.mg-screen .paint-celebrate-overlay {
+  justify-content: flex-end;
+  padding-bottom: 18px;
+  background: linear-gradient(180deg, transparent 45%, rgba(20, 10, 50, 0.8));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.mg-screen .paint-celebrate-overlay h3 {
+  font-family: var(--display-font);
+  font-size: 1.25rem;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+}
+
+.mg-screen .paint-check-icon {
+  font-size: 2.2rem;
+  animation: mgIconBounce 1.4s ease-in-out infinite;
+}
+
+.mg-screen .paint-prompt-text {
+  text-align: center;
+  color: #e2e8f0;
+}
+
+.mg-screen .paint-progress-bar-box {
+  max-width: 520px;
+}
+
+/* ============================================================
+   4) FINAL GATE — big double door, tap fast to open
+   ============================================================ */
+#screenFinalGate {
+  align-items: center;
+  text-align: center;
+  overflow: hidden !important;
+  padding-bottom: 20px;
+}
+
+.gate-head {
+  flex-shrink: 0;
+}
+
+.gate-head .chapter-badge {
+  margin-bottom: 8px;
+}
+
+.gate-title {
+  font-size: clamp(1.4rem, 3.6vh, 1.9rem);
+  margin-bottom: 4px;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
+}
+
+.gate-sub {
+  margin: 0 0 6px;
+  font-size: 0.9rem;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
+}
+
+.grand-gate-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 0 10px;
+}
+
+.grand-gate {
+  --gate-power: 0;
+  position: relative;
+  height: min(100%, 60vh, 540px);
+  aspect-ratio: 0.72;
+  max-width: 92vw;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* golden glow behind the gate, stronger with every knock */
+.gate-aura {
+  position: absolute;
+  inset: -22% -30%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 55%,
+      rgba(255, 236, 160, 0.75) 0%,
+      rgba(255, 158, 207, 0.35) 35%,
+      rgba(167, 139, 250, 0.18) 55%,
+      transparent 72%);
+  opacity: calc(0.35 + var(--gate-power) * 0.65);
+  filter: blur(6px);
+  animation: gateAuraPulse 2.6s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+.grand-gate.gate-hot .gate-aura {
+  animation-duration: 0.6s;
+}
+
+@keyframes gateAuraPulse {
+  0% { transform: scale(0.94); }
+  100% { transform: scale(1.06); }
+}
+
+/* stone arch with gold trim */
+.gate-arch {
+  position: absolute;
+  inset: 0;
+  border-radius: 50% 50% 16px 16px / 30% 30% 16px 16px;
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.12), transparent 40%),
+    linear-gradient(160deg, #75639c 0%, #4a3a72 55%, #2e2350 100%);
+  border: 4px solid #e2bd52;
+  box-shadow:
+    0 0 0 3px rgba(60, 40, 10, 0.5),
+    0 18px 40px rgba(0, 0, 0, 0.55),
+    0 0 calc(20px + var(--gate-power) * 50px) rgba(255, 213, 79, calc(0.3 + var(--gate-power) * 0.5)),
+    inset 0 0 25px rgba(0, 0, 0, 0.45);
+}
+
+.gate-keystone {
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  width: 40px;
+  height: 40px;
+  margin-left: -20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  color: #3b2a1a;
+  background: radial-gradient(circle at 35% 30%, #fff3b0, #e2bd52 60%, #b88a2a);
+  box-shadow: 0 0 calc(10px + var(--gate-power) * 25px) #ffd54f;
+  z-index: 3;
+}
+
+.gate-runes {
+  position: absolute;
+  top: 6%;
+  left: 0;
+  right: 0;
+  font-size: clamp(1rem, 2.6vh, 1.4rem);
+  letter-spacing: 10px;
+  color: #ffe58a;
+  opacity: calc(0.35 + var(--gate-power) * 0.65);
+  text-shadow: 0 0 calc(4px + var(--gate-power) * 16px) #ffd54f;
+  z-index: 2;
+}
+
+.gate-doorway {
+  position: absolute;
+  left: 9%;
+  right: 9%;
+  top: 15%;
+  bottom: 0;
+  border-radius: 50% 50% 0 0 / 24% 24% 0 0;
+  overflow: hidden;
+  background: #170d2e;
+  perspective: 900px;
+  box-shadow: inset 0 0 0 3px rgba(226, 189, 82, 0.6);
+}
+
+/* light waiting behind the doors */
+.gate-light {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 55%, #ffffff 0%, #fff6cf 28%, #ffd98a 52%, #ff9ecf 78%, #a78bfa 100%);
+}
+
+.gate-wing {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.25)),
+    repeating-linear-gradient(90deg, #8d5b38 0 20px, #7a4a2a 20px 23px);
+  box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.55);
+  transition: transform 1.2s cubic-bezier(0.2, 0.9, 0.2, 1);
+  backface-visibility: hidden;
+}
+
+.gate-wing.left {
+  left: 0;
+  transform-origin: left center;
+  border-right: 2px solid #3b2414;
+}
+
+.gate-wing.right {
+  right: 0;
+  transform-origin: right center;
+  border-left: 2px solid #3b2414;
+}
+
+.gate-panel {
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  border: 3px solid rgba(226, 189, 82, 0.75);
+  border-radius: 10px;
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.4);
+}
+
+.gate-panel.top { top: 20%; height: 28%; }
+.gate-panel.bottom { top: 58%; height: 30%; }
+
+.gate-knocker {
+  position: absolute;
+  top: 50%;
+  width: 30px;
+  height: 30px;
+  margin-top: -15px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3b0, #c9a23c 70%);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+}
+
+.gate-wing.left .gate-knocker { right: 10px; }
+.gate-wing.right .gate-knocker { left: 10px; }
+
+.gate-knocker span {
+  position: absolute;
+  left: 50%;
+  top: 60%;
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  border: 4px solid #e2bd52;
+  border-radius: 50%;
+}
+
+/* bright seam between the doors */
+.gate-crack {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: calc(3px + var(--gate-power) * 12px);
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #fffbe6, #ffe48a, #fffbe6);
+  box-shadow: 0 0 calc(8px + var(--gate-power) * 40px) calc(var(--gate-power) * 10px) rgba(255, 228, 138, 0.9);
+  opacity: 0.15;
+  pointer-events: none;
+}
+
+/* shake on every knock */
+.grand-gate.gate-shake .gate-arch {
+  animation: gateShake 0.22s ease;
+}
+
+@keyframes gateShake {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-4px, 1px) rotate(-0.4deg); }
+  50% { transform: translate(4px, -1px) rotate(0.4deg); }
+  75% { transform: translate(-2px, 0); }
+}
+
+/* almost open: the doors strain */
+.grand-gate.gate-hot .gate-wing.left { transform: rotateY(-6deg); }
+.grand-gate.gate-hot .gate-wing.right { transform: rotateY(6deg); }
+
+/* open! */
+.grand-gate.gate-open .gate-wing.left { transform: rotateY(-105deg); }
+.grand-gate.gate-open .gate-wing.right { transform: rotateY(105deg); }
+
+.grand-gate.gate-open .gate-crack {
+  opacity: 0 !important;
+  transition: opacity 0.3s ease;
+}
+
+.grand-gate.gate-open .gate-light {
+  animation: gateLightBloom 1.4s ease-out forwards;
+}
+
+.grand-gate.gate-open .gate-aura {
+  opacity: 1;
+  animation: gateAuraBurst 1.2s ease-out forwards;
+}
+
+@keyframes gateLightBloom {
+  0% { filter: brightness(1); transform: scale(1); }
+  100% { filter: brightness(1.6); transform: scale(1.4); }
+}
+
+@keyframes gateAuraBurst {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.8); }
+}
+
+.gate-sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.gate-spark {
+  position: absolute;
+  font-size: 1rem;
+  animation: gateSparkFly 0.65s ease-out forwards;
+}
+
+@keyframes gateSparkFly {
+  0% { transform: translate(-50%, -50%) scale(0.6); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.3); opacity: 0; }
+}
+
+/* power meter + "tap fast" text at the bottom */
+.gate-bottom {
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.gate-power {
+  width: 100%;
+  height: 12px;
+  border-radius: var(--radius-full);
+  background: rgba(20, 14, 48, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+
+.gate-power-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ff7ebb, #ffd54f, #fff6cf);
+  box-shadow: 0 0 12px rgba(255, 213, 79, 0.8);
+}
+
+.gate-hint {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #fff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+  animation: pulseTap 1.4s infinite;
+}
+
+/* white light flooding the whole screen */
+.gate-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 55%, #ffffff 0%, #fffbe8 45%, #ffeec2 100%);
+  opacity: 0;
+  clip-path: circle(0% at 50% 55%);
+  transition: clip-path 0.9s ease-in, opacity 0.9s ease;
+}
+
+.gate-flash.show {
+  opacity: 1;
+  clip-path: circle(150% at 50% 55%);
+}
+
+/* ============================================================
+   1b) RHYTHM DOOR — BIG VERSION
+   The door fills the free space on screen; everything on it
+   (runes, knocker, light ring) is sized in "cqw" = % of the
+   door's width, so it all grows together.
+   ============================================================ */
+#screenDoorMiniGame {
+  overflow: hidden !important;
+  padding-bottom: 18px;
+}
+
+#screenDoorMiniGame .minigame-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  gap: 6px;
+  padding: 0;
+}
+
+#screenDoorMiniGame .minigame-title {
+  font-size: clamp(1.4rem, 3.6vh, 2rem);
+  line-height: 1.5;
+}
+
+#screenDoorMiniGame .minigame-desc {
+  font-size: clamp(0.9rem, 2vh, 1.05rem);
+  margin-top: 0;
+}
+
+.door-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 0 4px;
+}
+
+#screenDoorMiniGame .stone-door-container {
+  height: min(100%, 66vh, 620px);
+  width: auto;
+  aspect-ratio: 0.7;
+  max-width: 88vw;
+  margin: 0;
+  container-type: size;
+  filter: drop-shadow(0 18px 40px rgba(0, 0, 0, 0.55));
+}
+
+/* glow around the door that pulses with the beat */
+#screenDoorMiniGame .stone-door-container::before {
+  content: '';
+  position: absolute;
+  inset: -14% -20%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 55%, rgba(255, 213, 79, 0.35), rgba(255, 126, 187, 0.12) 45%, transparent 70%);
+  opacity: 0.4;
+  transition: opacity 0.12s ease;
+  pointer-events: none;
+}
+
+#screenDoorMiniGame .stone-door-container.beat-now::before {
+  opacity: 1;
+}
+
+#screenDoorMiniGame .door-frame {
+  border-width: 5cqw;
+  border-radius: 50cqw 50cqw 2cqw 2cqw;
+}
+
+#screenDoorMiniGame .door-arch {
+  inset: -5cqw;
+  border-width: 3.5cqw;
+  border-radius: 52cqw 52cqw 2cqw 2cqw;
+}
+
+#screenDoorMiniGame .door-wing {
+  border-radius: 45cqw 45cqw 0 0;
+  background: repeating-linear-gradient(90deg, #8d5b38 0 11cqw, #754829 11cqw 12.5cqw);
+}
+
+#screenDoorMiniGame .door-portal-glow {
+  border-radius: 45cqw 45cqw 0 0;
+}
+
+#screenDoorMiniGame .door-iron-hinge {
+  right: 5cqw;
+  width: 16cqw;
+  height: 5cqw;
+  border-radius: 2cqw;
+}
+
+#screenDoorMiniGame .door-iron-hinge.top { top: 36%; }
+#screenDoorMiniGame .door-iron-hinge.bottom { top: auto; bottom: 16%; }
+
+#screenDoorMiniGame .door-runes {
+  top: 17%;
+  gap: 9cqw;
+}
+
+#screenDoorMiniGame .door-rune {
+  font-size: 12cqw;
+}
+
+#screenDoorMiniGame .door-handle {
+  left: 50%;
+  top: 50%;
+  width: 14cqw;
+  height: 18cqw;
+  margin-left: -7cqw;
+  border-radius: 2.5cqw;
+}
+
+#screenDoorMiniGame .knocker-ring {
+  width: 9cqw;
+  height: 11cqw;
+  border-width: 1.6cqw;
+  margin-top: 7cqw;
+}
+
+#screenDoorMiniGame .knock-approach {
+  width: 24cqw;
+  height: 24cqw;
+  border-width: 1.6cqw;
+}
+
+#screenDoorMiniGame .door-spark {
+  font-size: 6cqw;
+}
+
+#screenDoorMiniGame .mg-feedback {
+  font-size: clamp(1.1rem, 2.6vh, 1.45rem);
+  min-height: 1.8em;
+}
+
+#screenDoorMiniGame .knock-counter-bar {
+  flex-shrink: 0;
+}
+
+#screenDoorMiniGame .knock-pill {
+  width: 46px;
+  height: 12px;
+}
