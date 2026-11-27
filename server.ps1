@@ -68,8 +68,9 @@ while ($listener.IsListening) {
     break
   }
   $res = $ctx.Response
+  $req = $ctx.Request
   try {
-    $rel = [System.Uri]::UnescapeDataString($ctx.Request.Url.AbsolutePath).TrimStart('/')
+    $rel = [System.Uri]::UnescapeDataString($req.Url.AbsolutePath).TrimStart('/')
     if ($rel -eq '') { $rel = 'index.html' }
     $path = [System.IO.Path]::GetFullPath((Join-Path $rootFull $rel))
 
@@ -78,16 +79,56 @@ while ($listener.IsListening) {
       $res.StatusCode = 404
       $bytes = [System.Text.Encoding]::UTF8.GetBytes('Not found')
       $res.ContentType = 'text/plain; charset=utf-8'
+      $res.ContentLength64 = $bytes.Length
+      $res.OutputStream.Write($bytes, 0, $bytes.Length)
     } else {
+      $info = New-Object System.IO.FileInfo($path)
+      $size = $info.Length
+      $etag = '"' + $size.ToString('x') + '-' + $info.LastWriteTimeUtc.Ticks.ToString('x') + '"'
       $ext = [System.IO.Path]::GetExtension($path).ToLowerInvariant()
       $type = $mime[$ext]
       if (-not $type) { $type = 'application/octet-stream' }
       $res.ContentType = $type
       $res.Headers.Add('Cache-Control', 'no-cache')
-      $bytes = [System.IO.File]::ReadAllBytes($path)
+      $res.Headers.Add('ETag', $etag)
+      $res.Headers.Add('Accept-Ranges', 'bytes')
+
+      if ($req.Headers['If-None-Match'] -eq $etag) {
+        # unchanged -> nothing to download again
+        $res.StatusCode = 304
+      } else {
+        $start = [int64]0
+        $end = $size - 1
+        $range = $req.Headers['Range']
+        if ($range -and $range -match '^bytes=(\d*)-(\d*)$') {
+          if ($Matches[1] -ne '') {
+            $start = [int64]$Matches[1]
+            if ($Matches[2] -ne '') { $end = [Math]::Min([int64]$Matches[2], $size - 1) }
+          } elseif ($Matches[2] -ne '') {
+            $start = [Math]::Max([int64]0, $size - [int64]$Matches[2])
+          }
+          $res.StatusCode = 206
+          $res.Headers.Add('Content-Range', "bytes $start-$end/$size")
+        }
+        $len = $end - $start + 1
+        $res.ContentLength64 = $len
+        # stream the file in chunks (never load a big file into memory)
+        $fs = [System.IO.File]::OpenRead($path)
+        try {
+          [void]$fs.Seek($start, [System.IO.SeekOrigin]::Begin)
+          $buf = New-Object byte[] 65536
+          $left = $len
+          while ($left -gt 0) {
+            $n = $fs.Read($buf, 0, [int][Math]::Min($buf.Length, $left))
+            if ($n -le 0) { break }
+            $res.OutputStream.Write($buf, 0, $n)
+            $left -= $n
+          }
+        } finally {
+          $fs.Dispose()
+        }
+      }
     }
-    $res.ContentLength64 = $bytes.Length
-    $res.OutputStream.Write($bytes, 0, $bytes.Length)
   } catch {
     try { $res.StatusCode = 500 } catch { }
   } finally {

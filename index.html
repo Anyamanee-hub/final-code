@@ -11,6 +11,9 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Mali:ital,wght@0,400;0,600;0,700;1,400&family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap"
     rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E">
+  <!-- picks full / lite effects for this device (must run before the page draws) -->
+  <script src="perf_mode.js"></script>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="minigames.css">
   <link rel="stylesheet" href="card.css">
@@ -19,9 +22,26 @@
 <body class="color-stage-0" data-screen="screenLanding">
   <!-- Sound Toggle & Fullscreen Controls -->
   <div class="top-nav-controls">
-    <button id="soundToggleBtn" class="icon-circle-btn" title="เปิด/ปิดเสียง" aria-label="Toggle sound">
-      <span class="icon" id="soundIcon">🔊</span>
-    </button>
+    <div class="sound-control" id="soundControl">
+      <button id="soundToggleBtn" class="icon-circle-btn" title="ปรับระดับเสียง" aria-label="ปรับระดับเสียง"
+        aria-haspopup="true" aria-expanded="false" aria-controls="soundPanel">
+        <span class="icon" id="soundIcon">🔊</span>
+      </button>
+      <div class="sound-panel" id="soundPanel" role="group" aria-label="ระดับเสียง">
+        <div class="sound-panel-title">ระดับเสียง</div>
+        <div class="sound-row">
+          <label for="musicVolume">🎵 เพลง</label>
+          <input type="range" id="musicVolume" min="0" max="100" step="1" value="100">
+          <span class="sound-val" id="musicVolumeVal">100</span>
+        </div>
+        <div class="sound-row">
+          <label for="sfxVolume">✨ เอฟเฟกต์</label>
+          <input type="range" id="sfxVolume" min="0" max="100" step="1" value="100">
+          <span class="sound-val" id="sfxVolumeVal">100</span>
+        </div>
+        <button type="button" class="sound-mute-btn" id="soundMuteBtn" aria-pressed="false">🔇 ปิดเสียงทั้งหมด</button>
+      </div>
+    </div>
     <div class="city-color-meter" id="cityColorMeter" title="ระดับสีสันที่ฟื้นคืนให้เมือง">
       <span class="meter-label">ฟื้นฟูสีสัน:</span>
       <div class="meter-bar">
@@ -223,8 +243,11 @@
         <!-- Middle: big picture box + story line -->
         <div class="chapter-intro-body">
           <div class="chapter-art-placeholder" id="chapterArtBox">
-            <!-- chapter illustration (chapters/chN.webp) with slow camera motion -->
-            <img class="chapter-art-img" id="chapterArtImg" src="chapters/ch1.webp" alt="">
+            <!-- chapter illustration with slow camera motion: assets/seenN.mp4 when it
+                 exists (light), otherwise assets/seenN.gif. Set by app.js when a chapter
+                 starts, so nothing heavy loads with the first screen. -->
+            <video class="chapter-art-img" id="chapterArtVideo" muted loop playsinline autoplay preload="none" hidden></video>
+            <img class="chapter-art-img" id="chapterArtImg" alt="" decoding="async">
             <div class="chapter-art-shine"></div>
             <div class="chapter-floating-symbol" id="chapterSymbol">🌌</div>
             <div class="city-preview-silhouette"></div>
@@ -915,6 +938,9 @@
     </section>
 
   </div>
+
+  <!-- Background music (loops forever; toggled by #soundToggleBtn / #soundIcon) -->
+  <audio id="bgmAudio" src="assets/Y2Mate.is%20-%201_%20_%20_%20.mp3" loop preload="none" playsinline></audio>
 
   <!-- Audio Effects Generator (Web Audio API Synthesizer) -->
   <script src="audio_effects.js"></script>

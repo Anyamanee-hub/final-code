@@ -7,7 +7,10 @@
 // ============================================================
 
 (function () {
-  const BOKEH_COUNT = 0; // bubbles turned off (set a number, e.g. 16, to bring them back)
+  // soft bokeh lights drifting over the city (fewer on phones / lite mode)
+  const BOKEH_FULL = 16;
+  const BOKEH_LITE = 8;
+  const bokehTarget = () => (window.PERF && window.PERF.lite ? BOKEH_LITE : BOKEH_FULL);
   const BOKEH_COLORS = [
     [255, 182, 222],  // pink
     [255, 223, 140],  // gold
@@ -27,43 +30,58 @@
   const stars = [];
   let nextStarAt = 0;
   let last = 0;
+  let lastDraw = 0;
+  let running = false;   // the draw loop only runs while something is on screen
+  let wakeTimer = null;
 
   // pre-render one soft circle per color (fast to draw every frame)
+  // Sprite = 256px: a wide soft aura (outer half) around a bright bokeh disc
+  // (inner half, radius 64). Drawn once per color, reused every frame.
   const sprites = BOKEH_COLORS.map(([r, g, b]) => {
     const c = document.createElement('canvas');
-    c.width = c.height = 128;
+    c.width = c.height = 256;
     const x = c.getContext('2d');
-    // real out-of-focus light: a soft-edged disc with a slightly brighter rim
-    const grad = x.createRadialGradient(64, 64, 0, 64, 64, 62);
-    grad.addColorStop(0, `rgba(${r},${g},${b},0.75)`);
-    grad.addColorStop(0.55, `rgba(${r},${g},${b},0.6)`);
-    grad.addColorStop(0.82, `rgba(${r},${g},${b},0.8)`);
-    grad.addColorStop(0.92, `rgba(${r},${g},${b},0.35)`);
+    // glowing aura so each light stands out from the painting
+    const aura = x.createRadialGradient(128, 128, 40, 128, 128, 128);
+    aura.addColorStop(0, `rgba(${r},${g},${b},0.45)`);
+    aura.addColorStop(0.45, `rgba(${r},${g},${b},0.16)`);
+    aura.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    x.fillStyle = aura;
+    x.fillRect(0, 0, 256, 256);
+    // out-of-focus disc with a brighter rim
+    const grad = x.createRadialGradient(128, 128, 0, 128, 128, 64);
+    grad.addColorStop(0, `rgba(${r},${g},${b},0.85)`);
+    grad.addColorStop(0.55, `rgba(${r},${g},${b},0.72)`);
+    grad.addColorStop(0.84, `rgba(${r},${g},${b},0.95)`);
+    grad.addColorStop(0.94, `rgba(${r},${g},${b},0.45)`);
     grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
     x.fillStyle = grad;
-    x.fillRect(0, 0, 128, 128);
-    // small highlight for a glassy feel
-    const hl = x.createRadialGradient(46, 44, 0, 46, 44, 26);
-    hl.addColorStop(0, 'rgba(255,255,255,0.55)');
+    x.beginPath();
+    x.arc(128, 128, 64, 0, Math.PI * 2);
+    x.fill();
+    // glassy highlight
+    const hl = x.createRadialGradient(108, 106, 0, 108, 106, 28);
+    hl.addColorStop(0, 'rgba(255,255,255,0.75)');
     hl.addColorStop(1, 'rgba(255,255,255,0)');
     x.fillStyle = hl;
-    x.fillRect(0, 0, 128, 128);
+    x.fillRect(0, 0, 256, 256);
     return c;
   });
 
   const rand = (a, b) => a + Math.random() * (b - a);
 
   function makeBokeh(initial) {
-    const size = rand(30, Math.min(140, Math.max(80, W * 0.11)));
+    // size = the bright disc; the aura around it is drawn twice as wide
+    const size = rand(26, Math.min(110, Math.max(64, W * 0.09)));
     return {
       x: rand(0, W),
-      y: initial ? rand(0, H) : H + size,
+      y: initial ? rand(H * 0.2, H) : H + size,
       size,
       sprite: Math.floor(Math.random() * sprites.length),
-      alpha: rand(0.35, 0.65),   // clearly visible, still see-through
-      vy: -rand(12, 28),         // px per second, drifting upward
-      swayAmp: rand(24, 60),
-      swaySpeed: rand(0.25, 0.6),
+      alpha: rand(0.6, 0.95),    // bright and eye-catching
+      vy: -rand(34, 70) * (0.75 + size / 160), // rises clearly (bigger = a bit faster)
+      swayAmp: rand(10, 26),     // gentle sway, so the upward motion reads
+      swaySpeed: rand(0.3, 0.7),
       phase: rand(0, Math.PI * 2),
       pulse: rand(0.3, 0.8),
       life: 0
@@ -71,7 +89,7 @@
   }
 
   function resize() {
-    dpr = Math.min(2, window.devicePixelRatio || 1);
+    dpr = window.PERF ? window.PERF.dpr : Math.min(2, window.devicePixelRatio || 1);
     W = window.innerWidth;
     H = window.innerHeight;
     canvas.width = Math.round(W * dpr);
@@ -98,7 +116,30 @@
     nextStarAt = now + rand(5000, 10000);
   }
 
+  // Sleep until the next shooting star is due (no frames drawn meanwhile)
+  function sleep(now) {
+    running = false;
+    last = 0;
+    ctx.clearRect(0, 0, W, H);
+    clearTimeout(wakeTimer);
+    if (reduceMotion) return;
+    wakeTimer = setTimeout(wake, Math.max(50, nextStarAt - now));
+  }
+
+  function wake() {
+    if (running) return;
+    if (document.hidden) { wakeTimer = setTimeout(wake, 1000); return; }
+    running = true;
+    requestAnimationFrame(frame);
+  }
+
   function frame(now) {
+    // lite mode: 30 fps is plenty for slow drifting lights
+    if (window.PERF && window.PERF.lite && now - lastDraw < 31) {
+      requestAnimationFrame(frame);
+      return;
+    }
+    lastDraw = now;
     const dt = Math.min(0.05, (now - (last || now)) / 1000);
     last = now;
     ctx.clearRect(0, 0, W, H);
@@ -112,10 +153,12 @@
       b.y += b.vy * dt;
       const x = b.x + Math.sin(t * b.swaySpeed + b.phase) * b.swayAmp;
       // fade in at birth, breathe gently
-      const fadeIn = Math.min(1, b.life / 3);
-      const breathe = 0.75 + 0.25 * Math.sin(t * b.pulse + b.phase);
-      ctx.globalAlpha = b.alpha * fadeIn * breathe;
-      ctx.drawImage(sprites[b.sprite], x - b.size / 2, b.y - b.size / 2, b.size, b.size);
+      const fadeIn = Math.min(1, b.life / 1.5);
+      const fadeTop = Math.max(0, Math.min(1, (b.y + b.size) / (H * 0.22)));
+      const breathe = 0.82 + 0.18 * Math.sin(t * b.pulse + b.phase);
+      ctx.globalAlpha = Math.min(1, b.alpha * fadeIn * fadeTop * breathe);
+      const d = b.size * 2; // sprite includes the aura (twice the disc)
+      ctx.drawImage(sprites[b.sprite], x - d / 2, b.y - d / 2, d, d);
       if (b.y < -b.size) bokeh[i] = makeBokeh(false);
     }
 
@@ -147,11 +190,12 @@
       ctx.stroke();
       // glowing head
       ctx.globalAlpha = a;
-      ctx.drawImage(sprites[4], s.x - 9, s.y - 9, 18, 18);
+      ctx.drawImage(sprites[4], s.x - 18, s.y - 18, 36, 36);
     }
 
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
+    if (!bokeh.length && !stars.length) return sleep(now);
     requestAnimationFrame(frame);
   }
 
@@ -159,11 +203,21 @@
     document.body.appendChild(canvas);
     resize();
     window.addEventListener('resize', resize);
-    const count = reduceMotion ? Math.min(5, BOKEH_COUNT) : BOKEH_COUNT;
+    const count = reduceMotion ? Math.min(5, bokehTarget()) : bokehTarget();
     for (let i = 0; i < count; i++) bokeh.push(makeBokeh(true));
     if (reduceMotion) bokeh.forEach(b => { b.vy *= 0.2; b.swayAmp *= 0.3; });
     nextStarAt = performance.now() + 2500; // first one soon after loading
-    requestAnimationFrame(frame);
+    if (bokeh.length) wake();
+    else sleep(performance.now());
+
+    // switching to lite mode later (slow device detected) -> fewer lights
+    window.addEventListener('perfmodechange', () => {
+      resize();
+      const want = reduceMotion ? Math.min(5, bokehTarget()) : bokehTarget();
+      if (bokeh.length > want) bokeh.length = want;
+      while (bokeh.length < want) bokeh.push(makeBokeh(true));
+      if (bokeh.length) wake();
+    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);

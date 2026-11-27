@@ -6,6 +6,50 @@
 // has a moving holographic shine, and can be flipped any time.
 // ============================================================
 
+// ------------------------------------------------------------
+// Save a canvas as a PNG.
+//  - phones (iPhone / Android): opens the share sheet -> "Save Image"
+//  - computers: downloads the file
+// Returns 'shared' | 'downloaded' | 'cancelled'. Throws if the canvas can't
+// be exported (e.g. the game was opened straight from a folder, file://).
+// ------------------------------------------------------------
+async function saveCanvasImage(canvas, filename) {
+  const blob = await new Promise((ok, no) => {
+    try {
+      canvas.toBlob((b) => (b ? ok(b) : no(new Error('empty image'))), 'image/png');
+    } catch (e) { no(e); }
+  });
+  const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  if (coarse && navigator.share && window.File) {
+    try {
+      const file = new File([blob], filename, { type: 'image/png' });
+      if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Dream City' });
+        return 'shared';
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return 'cancelled'; // user closed the sheet
+      // anything else (e.g. not allowed) -> fall back to a normal download
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.download = filename;
+  link.href = url;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return 'downloaded';
+}
+window.saveCanvasImage = saveCanvasImage;
+
+// message for a failed save (the common cause is opening index.html directly)
+function saveFailedText() {
+  return location.protocol === 'file:' ? '⚠️ เปิดผ่าน start-game.bat ก่อน' : '⚠️ บันทึกไม่สำเร็จ';
+}
+window.saveFailedText = saveFailedText;
+
 // Card info per branch (names, colors and meanings from the branch color sheet)
 const CARD_DATA = {
   DGD: {
@@ -89,15 +133,30 @@ class CharacterCard {
     }
 
     // 3D tilt + holographic shine follow the pointer
+    // pointer / sensor events can fire far more often than the screen
+    // refreshes, so only the latest position is applied, once per frame
+    let pendingTilt = null;
+    let tiltRaf = 0;
+    const queueTilt = (px, py) => {
+      pendingTilt = [px, py];
+      if (tiltRaf) return;
+      tiltRaf = requestAnimationFrame(() => {
+        tiltRaf = 0;
+        if (!pendingTilt) return;
+        this.setTilt(pendingTilt[0], pendingTilt[1]);
+        tilt.classList.add('is-tilting');
+        pendingTilt = null;
+      });
+    };
     const move = (e) => {
       const r = card.getBoundingClientRect();
       const px = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
       const py = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
-      this.setTilt(px, py);
-      tilt.classList.add('is-tilting');
+      queueTilt(px, py);
     };
-    stage.addEventListener('pointermove', move);
+    stage.addEventListener('pointermove', move, { passive: true });
     stage.addEventListener('pointerleave', () => {
+      pendingTilt = null;
       tilt.classList.remove('is-tilting');
       this.setTilt(0.5, 0.5);
     });
@@ -107,8 +166,7 @@ class CharacterCard {
       if (document.body.dataset.screen !== 'screenCard' || e.gamma == null) return;
       const px = 0.5 + Math.max(-1, Math.min(1, e.gamma / 30)) / 2;
       const py = 0.5 + Math.max(-1, Math.min(1, (e.beta - 45) / 30)) / 2;
-      this.setTilt(px, py);
-      tilt.classList.add('is-tilting');
+      queueTilt(px, py);
     });
   }
 
@@ -430,20 +488,15 @@ class CharacterCard {
 
       // download
       const nick = this.app.displayName ? this.app.displayName() : 'traveler';
-      const link = document.createElement('a');
-      link.download = `DreamCity_Card_${branch}_${nick}.png`;
-      link.href = c.toDataURL('image/png');
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      sounds.playSelect();
-      if (btn) btn.textContent = '✅ บันทึกแล้ว';
+      const how = await saveCanvasImage(c, `DreamCity_Card_${branch}_${nick}.png`);
+      if (how !== 'cancelled') sounds.playSelect();
+      if (btn) btn.textContent = how === 'cancelled' ? '📸 บันทึกการ์ด' : '✅ บันทึกแล้ว';
     } catch (e) {
-      if (btn) btn.textContent = '⚠️ บันทึกไม่สำเร็จ';
+      if (btn) btn.textContent = saveFailedText();
     }
     setTimeout(() => {
       if (btn) { btn.disabled = false; btn.textContent = '📸 บันทึกการ์ด'; }
-    }, 1800);
+    }, 2200);
   }
 
   // ------------------------------------------------------------

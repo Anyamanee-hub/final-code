@@ -60,8 +60,11 @@ class DreamScene {
     window.addEventListener('pointermove', (e) => {
       this.pointer.tx = (e.clientX / window.innerWidth) * 2 - 1;
       this.pointer.ty = (e.clientY / window.innerHeight) * 2 - 1;
-    });
+    }, { passive: true });
     window.addEventListener('deviceorientation', (e) => {
+      // lite mode: phone sensors jitter all the time, which would keep the
+      // whole background (and every blurred panel over it) redrawing
+      if (window.PERF && window.PERF.lite) return;
       if (e.gamma == null || e.beta == null) return;
       this.pointer.tx = Math.max(-1, Math.min(1, e.gamma / 25));
       this.pointer.ty = Math.max(-1, Math.min(1, (e.beta - 45) / 25));
@@ -204,14 +207,29 @@ class DreamScene {
 
   // Light every remaining house (e.g. when the whole city gets its color back)
   // Centre (screen px) and radius of the colored circle around the mascot
+  // (screen px). Converted to stage coordinates in update() from the known
+  // camera transform, so nothing has to be measured from the page each frame.
   setSpotlight(x, y, r) {
     if (!this.spotEl) return;
-    const rect = this.stage.getBoundingClientRect();
-    const scale = rect.width / (this.stage.offsetWidth || rect.width) || 1;
+    this.spot = { x, y, r };
+  }
+
+  applySpotlight(tx, ty, scale) {
+    const sp = this.spot;
+    if (!sp) return;
+    // stage fills the screen; transform-origin is 50% 55%
+    const ox = window.innerWidth * 0.5;
+    const oy = window.innerHeight * 0.55;
+    const lx = (sp.x - ox - tx) / scale + ox;
+    const ly = (sp.y - oy - ty) / scale + oy;
+    const lr = sp.r / scale;
+    const key = `${lx.toFixed(1)}|${ly.toFixed(1)}|${lr.toFixed(1)}`;
+    if (key === this.spotKey) return;
+    this.spotKey = key;
     const st = this.spotEl.style;
-    st.setProperty('--spot-x', `${(x - rect.left) / scale}px`);
-    st.setProperty('--spot-y', `${(y - rect.top) / scale}px`);
-    st.setProperty('--spot-r', `${r / scale}px`);
+    st.setProperty('--spot-x', `${lx.toFixed(1)}px`);
+    st.setProperty('--spot-y', `${ly.toFixed(1)}px`);
+    st.setProperty('--spot-r', `${lr.toFixed(1)}px`);
   }
 
   lightAllHouses() {
@@ -244,12 +262,21 @@ class DreamScene {
     const p = this.pointer;
     p.x += (p.tx - p.x) * 0.05;
     p.y += (p.ty - p.y) * 0.05;
-    const idleX = this.reduceMotion ? 0 : Math.sin(time * 0.00021) * 0.35;
-    const idleY = this.reduceMotion ? 0 : Math.cos(time * 0.00017) * 0.2;
-    const breathe = 1.05 + (this.reduceMotion ? 0 : Math.sin(time * 0.00025) * 0.015);
+    // lite mode: no idle "breathing" - the camera only moves with the pointer,
+    // so the background is still most of the time (much cheaper to draw)
+    const still = this.reduceMotion || (window.PERF && window.PERF.lite);
+    const idleX = still ? 0 : Math.sin(time * 0.00021) * 0.35;
+    const idleY = still ? 0 : Math.cos(time * 0.00017) * 0.2;
+    const breathe = 1.05 + (still ? 0 : Math.sin(time * 0.00025) * 0.015);
     const tx = -(p.x + idleX) * 12;
     const ty = -(p.y + idleY) * 7;
-    this.stage.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${breathe})`;
+    // skip the style write when the change is too small to see
+    const key = `${tx.toFixed(1)}|${ty.toFixed(1)}|${breathe.toFixed(4)}`;
+    if (key !== this.camKey) {
+      this.camKey = key;
+      this.stage.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${breathe.toFixed(4)})`;
+    }
+    this.applySpotlight(tx, ty, breathe);
   }
 }
 

@@ -15,6 +15,24 @@ function mgVibrate(ms) {
   try { if (navigator.vibrate && active) navigator.vibrate(ms); } catch (e) { }
 }
 
+// Soft round glow, drawn once per color and reused (much cheaper than shadowBlur)
+const MG_GLOW_CACHE = {};
+function mgGlow(color) {
+  if (MG_GLOW_CACHE[color]) return MG_GLOW_CACHE[color];
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, color);
+  g.addColorStop(0.35, color);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  x.globalAlpha = 0.55;
+  x.fillStyle = g;
+  x.fillRect(0, 0, 64, 64);
+  MG_GLOW_CACHE[color] = c;
+  return c;
+}
+
 function mgPointer(e, el) {
   const r = el.getBoundingClientRect();
   const p = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e;
@@ -264,9 +282,8 @@ class MiniGames {
       const p = mgPointer(e, canvas);
       s.targetX = Math.max(s.jarW / 2, Math.min(s.w - s.jarW / 2, p.x));
     };
-    arena.addEventListener('pointermove', move);
-    arena.addEventListener('pointerdown', move);
-    arena.addEventListener('touchmove', (e) => { move(e); e.preventDefault(); }, { passive: false });
+    arena.addEventListener('pointermove', move, { passive: true });
+    arena.addEventListener('pointerdown', move, { passive: true });
     window.addEventListener('keydown', (e) => {
       const s = this.catchState;
       if (!s || !s.running) return;
@@ -417,8 +434,8 @@ class MiniGames {
     s.drops.forEach((d) => {
       ctx.save();
       ctx.translate(d.x, d.y);
-      ctx.shadowColor = d.color;
-      ctx.shadowBlur = 16;
+      const gs = d.r * 3.6;
+      ctx.drawImage(mgGlow(d.color), -gs / 2, -gs / 2, gs, gs);
       ctx.fillStyle = d.color;
       if (d.star) {
         ctx.rotate(d.spin);
@@ -438,7 +455,6 @@ class MiniGames {
         ctx.arc(0, d.r * 0.3, d.r, 0, Math.PI);
         ctx.bezierCurveTo(-d.r, d.r * 0.2, -d.r * 0.9, -d.r * 0.4, 0, -d.r * 1.7);
         ctx.fill();
-        ctx.shadowBlur = 0;
         ctx.fillStyle = 'rgba(255,255,255,0.75)';
         ctx.beginPath();
         ctx.ellipse(-d.r * 0.35, -d.r * 0.05, d.r * 0.22, d.r * 0.36, -0.4, 0, Math.PI * 2);
@@ -578,7 +594,7 @@ class MiniGames {
     if (!wrap || !canvas) return;
     this.paint = {
       screen: document.getElementById('screenPaintMiniGame'),
-      wrap, canvas, ctx: canvas.getContext('2d', { willReadFrequently: true }),
+      wrap, canvas, ctx: canvas.getContext('2d'),
       fx, fxCtx: fx ? fx.getContext('2d') : null,
       fill: document.getElementById('paintProgressFill'),
       text: document.getElementById('paintPercentText'),
@@ -599,12 +615,20 @@ class MiniGames {
       P.painting = false;
       P.last = null;
     };
-    canvas.addEventListener('pointerdown', (e) => { e.preventDefault(); down(e); });
-    canvas.addEventListener('pointermove', move);
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
+      down(e);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!P.painting) return;
+      // fast strokes: use every point the browser collected since the last event
+      const list = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
+      if (list && list.length > 1) list.forEach(move);
+      else move(e);
+    });
     window.addEventListener('pointerup', up);
-    canvas.addEventListener('touchstart', (e) => { e.preventDefault(); down(e); }, { passive: false });
-    canvas.addEventListener('touchmove', (e) => { e.preventDefault(); move(e); }, { passive: false });
-    window.addEventListener('touchend', up);
+    window.addEventListener('pointercancel', up);
   }
 
   startPaint() {
@@ -646,7 +670,7 @@ class MiniGames {
   preparePaintCanvas() {
     const P = this.paint;
     const r = P.wrap.getBoundingClientRect();
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = window.PERF ? window.PERF.dpr : Math.min(2, window.devicePixelRatio || 1);
     const W = Math.max(10, Math.round(r.width * dpr));
     const H = Math.max(10, Math.round(r.height * dpr));
     [P.canvas, P.fx].forEach((c) => {
@@ -737,7 +761,8 @@ class MiniGames {
 
     // sparkles that follow the finger
     const colors = ['#ff7ebb', '#ffd54f', '#38bdf8', '#a855f7', '#34d399', '#ffffff'];
-    for (let i = 0; i < 3; i++) {
+    const sparkCap = (window.PERF && window.PERF.lite) ? 120 : 220;
+    for (let i = 0; i < 2 && P.sparks.length < sparkCap; i++) {
       P.sparks.push({
         x, y,
         vx: (Math.random() - 0.5) * 3 * P.dpr,
@@ -793,16 +818,15 @@ class MiniGames {
       const s = P.sparks[i];
       s.x += s.vx; s.y += s.vy; s.vy += 0.06 * P.dpr; s.life -= s.big ? 0.012 : 0.03;
       if (s.life <= 0) { P.sparks.splice(i, 1); continue; }
-      ctx.globalAlpha = Math.max(0, s.life);
+      ctx.globalAlpha = Math.min(1, Math.max(0, s.life));
+      const gs = s.r * 4;
+      ctx.drawImage(mgGlow(s.color), s.x - gs / 2, s.y - gs / 2, gs, gs);
       ctx.fillStyle = s.color;
-      ctx.shadowColor = s.color;
-      ctx.shadowBlur = 8 * P.dpr;
       ctx.beginPath();
       ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
-    ctx.shadowBlur = 0;
     return !P.done || P.sparks.length > 0;
   }
 

@@ -11,7 +11,8 @@ const QUIZ_DATA = {
       title: "บทที่ 1 ตื่นขึ้นในเมืองไร้สี",
       subtitle: "ทุกอย่างรอบตัวเธอเป็นสีเทา แต่มือของเธอยังขยับได้ และยังมีอะไรให้ทำอีกเยอะ",
       symbol: "🌌",
-      art: "chapters/ch1.webp",
+      art: "assets/seen1.gif",
+      video: "assets/seen1.mp4", // used when this file exists (much lighter than the GIF)
       completeQuote: "ดูเหมือนคุณกำลังตื่นเต้นกับเส้นทางที่คุณเลือกนะ",
       rabbitQuote: "“การเดินทางของเรายังอีกยาวไกล อย่าพึ่งท้อแล้วไปกันต่อ!”",
       colorPercent: 20,
@@ -65,7 +66,8 @@ const QUIZ_DATA = {
       title: "บทที่ 2 ปัญหาของชาวเมือง",
       subtitle: "เดินไปได้ไม่กี่ก้าว เธอก็เจอคนที่ต้องการความช่วยเหลือทุกมุมถนน",
       symbol: "🏙️",
-      art: "chapters/ch2.webp",
+      art: "assets/seen2.gif",
+      video: "assets/seen2.mp4", // used when this file exists (much lighter than the GIF)
       completeQuote: "ไม่ว่าใคร ๆ ก็มีปัญหากันทั้งนั้น คุณว่าไหม?",
       rabbitQuote: "“แต่ไม่เป็นไรนะ ทุกปัญหารล้วนมีทางออก ขอแค่ค้นพบให้เจอ”",
       colorPercent: 40,
@@ -119,7 +121,8 @@ const QUIZ_DATA = {
       title: "บทที่ 3 ย่านของเธอ",
       subtitle: "ดวงไฟพาเธอเดินเข้าไปในย่านที่ใกล้ตัวเธอที่สุด เผยความถนัดและหัวใจที่แท้จริง",
       symbol: "🎨",
-      art: "chapters/ch3.webp",
+      art: "assets/seen3.gif",
+      video: "assets/seen3.mp4", // used when this file exists (much lighter than the GIF)
       completeQuote: "ทุกการเดินทางล้วนเจอสิ่งที่ 'ชอบ' และ 'ไม่ชอบ' เพื่อให้เราเติบโต",
       rabbitQuote: "“อย่ายอมแพ้จนกว่าจะเจอ สีของความฝันละ!”",
       colorPercent: 60,
@@ -161,7 +164,8 @@ const QUIZ_DATA = {
       title: "บทที่ 4 เพื่อนร่วมทาง",
       subtitle: "ประตูหินเปิดออก และเธอไม่ได้เดินต่อคนเดียวอีกแล้ว",
       symbol: "🤝",
-      art: "chapters/ch4.webp",
+      art: "assets/seen4.gif",
+      video: "assets/seen4.mp4", // used when this file exists (much lighter than the GIF)
       completeQuote: "ระหว่างทางเราอาจได้พบเจอมิตรภาพและความสัมพันธ์ที่แสนมีค่า",
       rabbitQuote: "“เราสามารถทำเรื่องที่ดูเหมือนฝันได้อย่างง่ายดาย หากเราทำไปด้วยกัน”",
       colorPercent: 80,
@@ -202,7 +206,8 @@ const QUIZ_DATA = {
       title: "บทที่ 5 คืนเทศกาล",
       subtitle: "ฟ้ามืดลงแล้ว ไฟทั่วเมืองเริ่มติด เหลือแค่เวทีใหญ่ที่ยังว่างอยู่",
       symbol: "✨",
-      art: "chapters/ch5.webp",
+      art: "assets/seen5.gif",
+      video: "assets/seen5.mp4", // used when this file exists (much lighter than the GIF)
       completeQuote: "เมื่อค้นพบสิ่งที่ซ่อนอยู่ สีที่แท้จริงของคุณจะปรากฏ",
       rabbitQuote: "“แต่นี่ยังไม่ใช่จุดสิ้นสุดหรอกนะ.... คุณต้องไปรับบัตรผ่านนักผจญภัยก่อน!”",
       colorPercent: 90, // the last 10% comes back in the paint mini-game
@@ -367,10 +372,14 @@ class DreamCityApp {
       const screen = document.body.dataset.screen;
       const conf = SPOTS[screen];
       const spot = conf && conf.el;
+      // read every size first, then write styles (avoids forced re-layouts)
+      const r = spot ? spot.getBoundingClientRect() : null;
+      const cRect = (backdrop && card && screen === 'screenChapterComplete') ? card.getBoundingClientRect() : null;
+      const sRect = (machineImg && slotHead && screen === 'screenTicketPrint') ? slotHead.getBoundingClientRect() : null;
+      const vw = window.innerWidth, vh = window.innerHeight;
       if (spot) {
-        const r = spot.getBoundingClientRect();
         if (r.height > 0) {
-          const h = Math.min(r.height * FRAME_H / conf.visible, window.innerHeight * 1.1, conf.maxH);
+          const h = Math.min(r.height * FRAME_H / conf.visible, vh * 1.1, conf.maxH);
           const w = h * FRAME_W / FRAME_H;
           const left = r.left + r.width * conf.x - w / 2;
           const top = r.bottom + conf.drop - h;
@@ -403,10 +412,10 @@ class DreamCityApp {
       }
 
       // End-of-chapter: dim card framing the content (sits under the mascot)
-      if (backdrop && card && screen === 'screenChapterComplete') {
-        const c = card.getBoundingClientRect();
+      if (cRect) {
+        const c = cRect;
         if (c.height > 0) {
-          const bw = Math.min(c.width + 32, 560, window.innerWidth - 16);
+          const bw = Math.min(c.width + 32, 560, vw - 16);
           const bl = c.left + c.width / 2 - bw / 2;
           const bt = Math.max(c.top - 18, 76); // start below the sound button / color meter
           const bh = c.bottom + 12 - bt;
@@ -420,8 +429,8 @@ class DreamCityApp {
       // Traveler pass: line the machine picture's slot up with the ticket slot.
       // In bg/ticket_machine.webp (1672 x 941) the slot opening spans
       // x 505-1168 (centre 836) and its bottom edge is at about y 300.
-      if (machineImg && slotHead && screen === 'screenTicketPrint') {
-        const r = slotHead.getBoundingClientRect();
+      if (sRect) {
+        const r = sRect;
         if (r.width > 0) {
           const s = (r.width * 1.06) / 663;
           const left = r.left + r.width / 2 - 836 * s;
@@ -431,9 +440,39 @@ class DreamCityApp {
           machineImg.classList.add('is-placed');
         }
       }
-      requestAnimationFrame(place);
     };
-    requestAnimationFrame(place);
+
+    // Run place() only when something can have moved: for a short burst of
+    // frames after a screen change / resize / scroll (covers entrance
+    // animations), instead of measuring the page on every frame forever.
+    const PLACE_SCREENS = ['screenLanding', 'screenChapterComplete', 'screenTicketPrint'];
+    let activeUntil = 0;
+    let raf = 0;
+    const loop = () => {
+      raf = 0;
+      if (!PLACE_SCREENS.includes(document.body.dataset.screen)) return;
+      place();
+      if (performance.now() < activeUntil) raf = requestAnimationFrame(loop);
+    };
+    this.kickMascot = (ms = 400) => {
+      activeUntil = Math.max(activeUntil, performance.now() + ms);
+      if (!raf) raf = requestAnimationFrame(loop);
+    };
+
+    window.addEventListener('resize', () => this.kickMascot(600), { passive: true });
+    window.addEventListener('orientationchange', () => this.kickMascot(1200), { passive: true });
+    window.addEventListener('load', () => this.kickMascot(800));
+    // screens can scroll on short phones; the mascot is fixed, so follow along
+    document.addEventListener('scroll', () => this.kickMascot(250), { capture: true, passive: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.kickMascot(600));
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(() => this.kickMascot(300));
+      [SPOTS.screenLanding.el, SPOTS.screenChapterComplete.el, card, slotHead,
+        document.querySelector('#screenLanding .landing-content'),
+        document.querySelector('#screenTicketPrint .ticket-dispenser-wrapper')]
+        .forEach((el) => { if (el) ro.observe(el); });
+    }
+    this.kickMascot(1500);
   }
 
   // The guide light gets its power back chapter by chapter:
@@ -471,6 +510,75 @@ class DreamCityApp {
     });
   }
 
+  // Chapter picture: a small looping video (assets/seenN.mp4) when it exists,
+  // otherwise the animated GIF (assets/seenN.gif). If one video fails to load
+  // we stop trying videos and use the GIFs for the rest of the visit.
+  showChapterArt(chapter) {
+    const artImg = document.getElementById('chapterArtImg');
+    const artVid = document.getElementById('chapterArtVideo');
+    const artBox = document.getElementById('chapterArtBox');
+    if (!artImg || !artBox) return;
+    artBox.classList.toggle('has-art', !!chapter.art);
+    if (!chapter.art) return;
+
+    const setRatio = (w, h) => {
+      if (w && h) artBox.style.setProperty('--ar', (w / h).toFixed(4));
+    };
+    const restartDrift = (el) => {
+      // restart the slow camera move for every chapter
+      el.style.animation = 'none';
+      void el.offsetWidth;
+      el.style.animation = '';
+    };
+    const showGif = () => {
+      if (artVid) {
+        artVid.hidden = true;
+        artVid.pause();
+        artVid.removeAttribute('src');
+        artVid.load();
+      }
+      artImg.hidden = false;
+      artImg.onload = () => setRatio(artImg.naturalWidth, artImg.naturalHeight);
+      artImg.src = chapter.art;
+      if (artImg.complete) setRatio(artImg.naturalWidth, artImg.naturalHeight);
+      artImg.alt = chapter.title;
+      restartDrift(artImg);
+    };
+
+    if (artVid && chapter.video && this.chapterVideoOk !== false) {
+      artImg.hidden = true;
+      artImg.removeAttribute('src'); // stop a GIF from decoding in the background
+      artVid.hidden = false;
+      artVid.onloadedmetadata = () => setRatio(artVid.videoWidth, artVid.videoHeight);
+      artVid.onerror = () => { this.chapterVideoOk = false; showGif(); };
+      artVid.setAttribute('aria-label', chapter.title);
+      artVid.src = chapter.video;
+      const p = artVid.play();
+      if (p && p.catch) p.catch(() => { });
+      restartDrift(artVid);
+    } else {
+      showGif();
+    }
+  }
+
+  // Warm up the next chapter's picture while this chapter is being played
+  preloadChapterArt(chapter) {
+    if (!chapter || !chapter.art) return;
+    clearTimeout(this.preloadTimer);
+    this.preloadTimer = setTimeout(() => {
+      if (chapter.video && this.chapterVideoOk !== false) {
+        const v = document.createElement('video');
+        v.preload = 'auto';
+        v.muted = true;
+        v.src = chapter.video;
+        this.preloadedVideo = v; // keep a reference until the next one
+        v.onerror = () => { this.chapterVideoOk = false; new Image().src = chapter.art; };
+      } else {
+        new Image().src = chapter.art;
+      }
+    }, 2500);
+  }
+
   // Thai has no spaces between words, so browsers may break a line in the
   // middle of a phrase. Keep each space-separated phrase together and break
   // only at the spaces (a phrase wider than the screen can still wrap).
@@ -496,6 +604,8 @@ class DreamCityApp {
       target.classList.add('active');
       target.scrollTop = 0;
     }
+    // re-place the guide light / ticket machine while the new screen settles
+    if (this.kickMascot) this.kickMascot(1500);
   }
 
   // Update overall color restoration stage (0% to 100%)
@@ -514,16 +624,80 @@ class DreamCityApp {
   }
 
   // ============================================================
+  // SOUND / VOLUME PANEL
+  // ============================================================
+  bindSoundPanel() {
+    const btn = document.getElementById('soundToggleBtn');
+    const panel = document.getElementById('soundPanel');
+    const music = document.getElementById('musicVolume');
+    const sfx = document.getElementById('sfxVolume');
+    const musicVal = document.getElementById('musicVolumeVal');
+    const sfxVal = document.getElementById('sfxVolumeVal');
+    const muteBtn = document.getElementById('soundMuteBtn');
+    if (!btn) return;
+
+    // no panel in the page -> keep the old one-tap mute
+    if (!panel) {
+      btn.addEventListener('click', () => sounds.toggleMute());
+      sounds.updateIcon();
+      return;
+    }
+
+    const paintSlider = (input, out, level) => {
+      const pct = Math.round(level * 100);
+      if (input) {
+        input.value = String(pct);
+        input.style.setProperty('--fill', `${pct}%`);
+      }
+      if (out) out.textContent = String(pct);
+    };
+    const refresh = () => {
+      paintSlider(music, musicVal, sounds.musicLevel);
+      paintSlider(sfx, sfxVal, sounds.sfxLevel);
+      if (muteBtn) {
+        muteBtn.textContent = sounds.muted ? '🔊 เปิดเสียง' : '🔇 ปิดเสียงทั้งหมด';
+        muteBtn.setAttribute('aria-pressed', sounds.muted ? 'true' : 'false');
+      }
+      panel.classList.toggle('is-muted', sounds.muted);
+      sounds.updateIcon();
+    };
+
+    const open = (on) => {
+      panel.classList.toggle('is-open', on);
+      btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+    };
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      open(!panel.classList.contains('is-open'));
+    });
+    // tap anywhere else closes it
+    document.addEventListener('pointerdown', (e) => {
+      if (panel.classList.contains('is-open') && !e.target.closest('#soundControl')) open(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && panel.classList.contains('is-open')) { open(false); btn.focus(); }
+    });
+
+    if (music) music.addEventListener('input', () => { sounds.setMusicLevel(Number(music.value) / 100); refresh(); });
+    let lastPreview = 0;
+    if (sfx) sfx.addEventListener('input', () => {
+      sounds.setSfxLevel(Number(sfx.value) / 100);
+      refresh();
+      // short preview so you can hear the new level
+      const now = performance.now();
+      if (now - lastPreview > 140) { lastPreview = now; sounds.playClick(); }
+    });
+    if (muteBtn) muteBtn.addEventListener('click', () => { sounds.toggleMute(); refresh(); });
+
+    refresh();
+  }
+
+  // ============================================================
   // NAVIGATION & BUTTON BINDINGS
   // ============================================================
   bindGlobalNavigation() {
-    // Sound Button
-    const soundBtn = document.getElementById('soundToggleBtn');
-    if (soundBtn) {
-      soundBtn.addEventListener('click', () => {
-        sounds.toggleMute();
-      });
-    }
+    // Sound Button -> volume panel (music / effects sliders + mute all)
+    this.bindSoundPanel();
 
     // Landing Screen -> Start Adventure
     const startBtn = document.getElementById('btnStartAdventure');
@@ -836,24 +1010,8 @@ class DreamCityApp {
     if (symbol) symbol.textContent = chapter.symbol;
 
     // chapter illustration; the emoji only shows if there is no picture
-    const artImg = document.getElementById('chapterArtImg');
-    const artBox = document.getElementById('chapterArtBox');
-    if (artImg && artBox) {
-      artBox.classList.toggle('has-art', !!chapter.art);
-      if (chapter.art) {
-        artImg.src = chapter.art;
-        const setRatio = () => {
-          if (artImg.naturalWidth) artBox.style.setProperty('--ar', (artImg.naturalWidth / artImg.naturalHeight).toFixed(4));
-        };
-        if (artImg.complete) setRatio();
-        artImg.onload = setRatio;
-        artImg.alt = chapter.title;
-        // restart the slow camera move for every chapter
-        artImg.style.animation = 'none';
-        void artImg.offsetWidth;
-        artImg.style.animation = '';
-      }
-    }
+    this.showChapterArt(chapter);
+    this.preloadChapterArt(QUIZ_DATA.chapters[chapterIndex + 1]);
 
     this.showScreen('screenChapterIntro');
   }
@@ -1465,11 +1623,22 @@ exportCardAsImage() {
   ctx.fillStyle = '#94a3b8';
   ctx.fillText('CODE: SDM-2026-FINAL-PROJECT • VIBE CODING', 400, 1020);
 
-  // Trigger Download
-  const link = document.createElement('a');
-  link.download = `DreamCity_Traveler_${this.displayName()}.png`;
-  link.href = cardCanvas.toDataURL('image/png');
-  link.click();
+  // Save (share sheet on phones, download on computers)
+  const filename = `DreamCity_Traveler_${this.displayName()}.png`;
+  if (window.saveCanvasImage) {
+    window.saveCanvasImage(cardCanvas, filename).catch(() => {
+      const b = document.querySelector('#btnDownloadCard .btn-text');
+      if (!b) return;
+      const prev = b.textContent;
+      b.textContent = window.saveFailedText ? window.saveFailedText() : '⚠️ บันทึกไม่สำเร็จ';
+      setTimeout(() => { b.textContent = prev; }, 2200);
+    });
+  } else {
+    const link = document.createElement('a');
+    link.download = filename;
+    link.href = cardCanvas.toDataURL('image/png');
+    link.click();
+  }
 }
 }
 

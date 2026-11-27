@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>คืนสุดท้ายก่อนสีจะหายไป | Dream City Interactive Quiz</title>
+  <!-- Google Fonts: Prompt & Mali & Fredoka for Whimsical Dreamy Vibe -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Mali:ital,wght@0,400;0,600;0,700;1,400&family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap"
+    rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E">
+  <!-- picks full / lite effects for this device (must run before the page draws) -->
+  <script src="perf_mode.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="minigames.css">
+  <link rel="stylesheet" href="card.css">
+</head>
+
+<body class="color-stage-0" data-screen="screenLanding">
+  <!-- Sound Toggle & Fullscreen Controls -->
+  <div class="top-nav-controls">
+    <div class="sound-control" id="soundControl">
+      <button id="soundToggleBtn" class="icon-circle-btn" title="ปรับระดับเสียง" aria-label="ปรับระดับเสียง"
+        aria-haspopup="true" aria-expanded="false" aria-controls="soundPanel">
+        <span class="icon" id="soundIcon">🔊</span>
+      </button>
+      <div class="sound-panel" id="soundPanel" role="group" aria-label="ระดับเสียง">
+        <div class="sound-panel-title">ระดับเสียง</div>
+        <div class="sound-row">
+          <label for="musicVolume">🎵 เพลง</label>
+          <input type="range" id="musicVolume" min="0" max="100" step="1" value="100">
+          <span class="sound-val" id="musicVolumeVal">100</span>
+        </div>
+        <div class="sound-row">
+          <label for="sfxVolume">✨ เอฟเฟกต์</label>
+          <input type="range" id="sfxVolume" min="0" max="100" step="1" value="100">
+          <span class="sound-val" id="sfxVolumeVal">100</span>
+        </div>
+        <button type="button" class="sound-mute-btn" id="soundMuteBtn" aria-pressed="false">🔇 ปิดเสียงทั้งหมด</button>
+      </div>
+    </div>
+    <div class="city-color-meter" id="cityColorMeter" title="ระดับสีสันที่ฟื้นคืนให้เมือง">
+      <span class="meter-label">ฟื้นฟูสีสัน:</span>
+      <div class="meter-bar">
+        <div class="meter-fill" id="meterFill" style="width: 0%;"></div>
+      </div>
+      <span class="meter-val" id="meterPercent">0%</span>
+    </div>
+  </div>
+
+  <!-- Illustrated Dream City Background (gray city; each answer brings back one house's color & lights) -->
+  <div id="skyBackground">
+    <div class="scene-stage" id="sceneStage"></div>
+    <!-- Twinkling stars & shooting stars -->
+    <canvas id="cosmicSkyCanvas"></canvas>
+    <div class="scene-veil"></div>
+  </div>
+
+  <!-- Landing mascot (animated GIF on black; screen-blended over the city so the black disappears).
+       Lives outside .app-viewport so the blend can see the background. Positioned by app.js. -->
+  <!-- Dim dark card framing the end-of-chapter screen (under the mascot, placed by app.js) -->
+  <div class="cc-backdrop" id="ccBackdrop"></div>
+  <!-- Traveler-pass screen: blue ticket machine; its slot is lined up with the ticket by app.js -->
+  <div class="ticket-bg" id="ticketBg">
+    <img class="ticket-machine-img" id="ticketMachineImg" src="bg/ticket_machine.webp" alt="">
+  </div>
+  <!-- Soft aura that blooms out of the slot and carries you to the character card -->
+  <div class="aura-flash" id="auraFlash">
+    <div class="aura-core"></div>
+    <div class="aura-bokeh"></div>
+  </div>
+  <!-- Halo behind the guide light on end-of-chapter screens (grows each chapter) -->
+  <div class="cc-mascot-glow" id="ccMascotGlow"></div>
+  <img src="mascot_motion.gif" alt="ดวงไฟนำทาง" class="landing-mascot" id="landingMascot">
+
+  <!-- White light that floods the screen when the final gate opens -->
+  <div class="gate-flash" id="gateFlash"></div>
+
+  <!-- Global Fullscreen Wind & Stardust Canvas (Follows mouse across the entire screen!) -->
+  <canvas id="windConvergenceCanvas"></canvas>
+
+  <!-- Main App Container (Mobile-First Frame with Desktop Comfort) -->
+  <div class="app-viewport">
+
+    <!-- ============================================== -->
+    <!-- SCREEN 1: LANDING SCREEN WITH MOTION WIND LOGO -->
+    <!-- ============================================== -->
+    <section class="screen active" id="screenLanding">
+      <div class="landing-content">
+        <!-- The Animated Logo Area -->
+        <div class="motion-logo-container" id="motionLogoContainer">
+          <div class="logo-image-box" id="logoImageBox">
+            <img src="logo_stream.png" alt="สีจะหายไป" class="logo-stream-img" id="logoStreamImg" />
+            <!-- Magic wind stream spark particle indicators -->
+            <div class="stream-spark sp-1">★</div>
+            <div class="stream-spark sp-2">✨</div>
+            <div class="stream-spark sp-3">✦</div>
+            <div class="stream-spark sp-4">★</div>
+          </div>
+        </div>
+
+        <!-- Mascot stage: speech bubble + walking light-bulb character -->
+        <div class="landing-mascot-stage" id="landingMascotSpot">
+          <div class="landing-bubble">
+            เมืองทั้งเมืองกำลังเป็นสีเทา ...<br>
+            และมีเธอเป็นคนเดียวที่ช่วยได้<br>
+            มาดูกันว่าเธอเป็นนักเดินทางแบบไหน
+          </div>
+        </div>
+
+        <div class="landing-actions">
+          <button class="landing-start-btn" id="btnStartAdventure">
+            <span class="btn-text">เริ่มผจญภัย</span>
+            <span class="btn-arrow">❯</span>
+          </button>
+        </div>
+
+        <div class="landing-footer-note">
+          ไม่มีคำตอบถูกหรือผิด เลือกข้อที่ใกล้ใจที่สุด
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================== -->
+    <!-- SCREEN 2: STORY INTRODUCTION (TAP TO PROGRESS) -->
+    <!-- ============================================== -->
+    <section class="screen" id="screenStoryIntro">
+      <div class="story-progress-indicator">
+        <div class="step-pill active"></div>
+        <div class="step-pill"></div>
+        <div class="step-pill"></div>
+      </div>
+
+      <div class="story-step-content" id="storyStepContainer">
+        <!-- Step 1: คืนนี้สีสันของ DREAM CITY -->
+        <div class="story-step active" data-step="1">
+          <div class="chapter-badge">ก่อนออกเดินทาง</div>
+          <h2 class="story-main-title">
+            คืนนี้สีสันของ <span class="highlight-text-pop">DREAM CITY</span><br>
+            กำลังจะหายไปทั้งเมือง....
+          </h2>
+          <div class="story-quote-card">
+            "และมีเธอเป็นคนเดียวที่ช่วยได้"
+          </div>
+          <div class="story-tap-prompt">
+            <span class="tap-pulse-icon">👆</span> ( แตะจอเพื่อไปต่อ )
+          </div>
+        </div>
+
+        <!-- Step 2: dream City เคยเป็นเมืองที่เต็มไปด้วย... -->
+        <div class="story-step" data-step="2">
+          <div class="chapter-badge">ก่อนออกเดินทาง</div>
+          <div class="dialogue-card">
+            <p><strong>Dream City</strong> เคยเป็นเมืองที่เต็มไปด้วยภาพวาด ป้ายไฟ เสียงเพลง และเกมที่ใครก็เล่นได้</p>
+            <p>แต่ตอนนี้ทุกอย่างซีดเป็นสีเทา เหลือเวลาอีกแค่คืนเดียวก่อนที่สีจะหายไปตลอดกาล</p>
+          </div>
+          <div class="speech-bubble-rabbit">
+            <div class="rabbit-mini-avatar">🐰</div>
+            <div class="bubble-speech-text">
+              "แต่ถ้ามีใครขึ้นเวทีในเทศกาล <strong>Imagine Design Event</strong> แล้วทำให้คนทั้งเมืองกลับมายิ้มได้
+              สีทั้งหมดก็จะกลับมา!"
+            </div>
+          </div>
+          <div class="story-tap-prompt">
+            <span class="tap-pulse-icon">👆</span> ( แตะจอ )
+          </div>
+        </div>
+
+        <!-- Step 3: เธอตื่นขึ้นกลางจัตุรัส -->
+        <div class="story-step" data-step="3">
+          <div class="chapter-badge">ก่อนออกเดินทาง</div>
+          <div class="city-scene-card">
+            <div class="scene-street-art">
+              <div class="lantern-light-orb"></div>
+            </div>
+            <div class="dialogue-card">
+              <p>เธอตื่นขึ้นกลางจัตุรัสโดยไม่รู้ว่ามาได้ยังไง...</p>
+              <p>ตรงหน้ามีดวงไฟดวงเล็ก ๆ ลอยอยู่ มันบอกว่าจะนำทางให้ แต่ต้องให้เธอเป็นคนตัดสินใจเองทุกอย่าง</p>
+            </div>
+          </div>
+          <button class="primary-btn glow-btn btn-full" id="btnAcceptIntro">
+            <span class="btn-text">ฉันตกลง</span>
+            <span class="btn-arrow">❯</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================== -->
+    <!-- SCREEN 3: HOW TO PLAY / RULES                  -->
+    <!-- ============================================== -->
+    <section class="screen" id="screenHowToPlay">
+      <div class="chapter-badge">เริ่มเดินทาง</div>
+      <h2 class="section-title">
+        สีของเมืองกำลังจะ<br>
+        <span class="highlight-text-pop">หายไป...</span>
+      </h2>
+      <p class="subtitle-quote">
+        “เหลือเวลาอีกแค่คืนเดียว ถ้าเธอทำให้คนทั้งเมืองยิ้มได้ สีทั้งหมดจะกลับมา”
+      </p>
+
+      <div class="instructions-card">
+        <h3 class="instructions-title">วิธีการเล่น</h3>
+        <ul class="instructions-list">
+          <li>
+            <span class="list-bullet-star">✦</span>
+            <span><strong>ไม่มีคำตอบถูกหรือผิด</strong> ทุกเส้นทางมีความหมาย</span>
+          </li>
+          <li>
+            <span class="list-bullet-star">✦</span>
+            <span><strong>อย่าคิดนาน</strong> ข้อที่นึกถึงก่อนมักเป็นข้อที่ใช่</span>
+          </li>
+          <li>
+            <span class="list-bullet-star">✦</span>
+            <span><strong>เรื่องจะดำเนินไปจนถึงคืนเทศกาล</strong> แล้วเธอจะรู้ว่าตัวเองเป็นนักเดินทางสายไหน!</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="bottom-action-area">
+        <button class="primary-btn glow-btn" id="btnStartJourneyNow">
+          <span class="btn-text">ออกเดินทางได้</span>
+          <span class="btn-arrow">❯</span>
+        </button>
+        <div class="story-tap-prompt small-prompt">( แตะจอเพื่อเริ่ม )</div>
+      </div>
+    </section>
+
+    <!-- ============================================== -->
+    <!-- SCREEN 4: CHAPTER INTRO TRANSITION             -->
+    <!-- ============================================== -->
+    <section class="screen" id="screenChapterIntro">
+      <div class="chapter-intro-content">
+        <!-- Top: chapter number + main title -->
+        <header class="chapter-intro-head">
+          <div class="chapter-progress-pill" id="chapterIntroPill">บทที่ 1</div>
+          <h2 class="chapter-intro-title" id="chapterIntroTitle">ตื่นขึ้นในเมืองไร้สี</h2>
+        </header>
+
+        <!-- Middle: big picture box + story line -->
+        <div class="chapter-intro-body">
+          <div class="chapter-art-placeholder" id="chapterArtBox">
+            <!-- chapter illustration with slow camera motion: assets/seenN.mp4 when it
+                 exists (light), otherwise assets/seenN.gif. Set by app.js when a chapter
+                 starts, so nothing heavy loads with the first screen. -->
+            <video class="chapter-art-img" id="chapterArtVideo" muted loop playsinline autoplay preload="none" hidden></video>
+            <img class="chapter-art-img" id="chapterArtImg" alt="" decoding="async">
+            <div class="chapter-art-shine"></div>
+            <div class="chapter-floating-symbol" id="chapterSymbol">🌌</div>
+            <div class="city-preview-silhouette"></div>
+          </div>
+
+          <p class="chapter-intro-subtitle" id="chapterIntroSubtitle">
+            ทุกอย่างรอบตัวเธอเป็นสีเทา แต่มือของเธอยังขยับได้ และยังมีอะไรให้ทำอีกเยอะ
+          </p>
+        </div>
+
+        <!-- Bottom: continue button -->
+        <footer class="chapter-intro-foot">
+          <button class="landing-start-btn" id="btnNextFromChapterIntro">
+            <span class="btn-text">เดินต่อไป</span>
+            <span class="btn-arrow">❯</span>
+          </button>
+        </footer>
+      </div>
+    </section>
+
+    <!-- ============================================== -->
+    <!-- SCREEN 5: QUIZ QUESTION SCENE                   -->
+    <!-- ============================================== -->
+    <section class="screen" id="screenQuiz">
+      <!-- Quiz Header with Progress Bar & Question Count -->
+      <div class="quiz-header">
+        <div class="quiz-progress-bar-wrap">
+          <div class="quiz-progress-track">
+            <div class="quiz-progress-current" id="quizProgressBar" style="width: 10%;"></div>
+          </div>
+        </div>
+        <div class="quiz-meta-row">
+          <span class="quiz-chapter-tag" id="quizChapterTag">บทที่ 1 • ตื่นขึ้นในเมืองไร้สี</span>
+          <span class="quiz-step-count" id="quizStepCount">1/3</span>
+        </div>
+      </div>
+
+      <!-- Question Icon & Title -->
+      <div class="quiz-scene-body">
+        <div class="question-icon-wrap" id="questionIconBox">
+          <div class="question-svg-icon" id="questionIcon">👁️</div>
+        </div>
+
+        <h3 class="question-title" id="questionTitle">"เธอลืมตาตื่นขึ้นมา"</h3>
+
+        <p class="question-context" id="questionContext">
+          ดวงไฟลอยมาใกล้ ๆ แล้วกระซิบว่า "เหลือเวลาถึงคืนนี้เท่านั้นนะ ช่วยเมืองนี้ด้วย" สิ่งแรกที่เธอทำคือ...
+        </p>
+
+        <!-- Choices Options Container (5 choices randomized) -->
+        <div class="choices-container" id="choicesContainer">
+          <!-- Dynamically generated choice buttons -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================== -->
+    <!-- SCREEN 6: CHAPTER COMPLETION / STORY TRANSITION-->
+    <!-- ============================================== -->
+    <section class="screen" id="screenChapterComplete">
+      <div class="chapter-complete-card">
+        <!-- Top: chapter done + headline -->
+        <header class="cc-head">
+          <div class="chapter-badge" id="completeBadge">บทที่ 1 - เสร็จสิ้น</div>
+          <div class="sparkle-celebrate-fx">✨ 🌟 ✨</div>
+          <h2 class="complete-headline" id="completeHeadline">
+            ดูเหมือนคุณกำลังตื่นเต้นกับเส้นทางที่คุณเลือกนะ
+          </h2>
+        </header>
+
+        <!-- Middle: the guide light (motion GIF placed here by app.js) talking -->
+        <div class="cc-stage" id="completeMascotSpot">
+          <div class="landing-bubble cc-bubble">
+            <p id="completeRabbitQuote">
+              "การเดินทางของเรายังอีกยาวไกล อย่าพึ่งท้อแล้วไปกันต่อ!"
+            </p>
+          </div>
+        </div>
+
+        <!-- Bottom: tap to continue -->
+        <footer class="cc-foot">
+          <div class="story-tap-prompt">
+            <span class="tap-pulse-icon">👆</span> ( แตะจอเพื่อไปต่อ )
+          </div>
+        </footer>
+      </div>
+    </section>
+
+    <!-- ============================================== -->
+    <!-- SCREEN 7: MINI-GAME 1 - RHYTHM DOOR KNOCK      -->
+    <!-- ============================================== -->
+    <section class="screen mg-screen" id="screenDoorMiniGame">
+      <div class="quiz-header">
+        <div class="quiz-progress-bar-wrap">
+          <div class="quiz-progress-track">
+            <div class="quiz-progress-current" id="doorGameProgress" style="width: 25%;"></div>
+          </div>
+        </div>
+        <div class="quiz-meta-row">
+          <span class="quiz-chapter-tag" id="doorGameChapterTag">จบบทที่ 1 • ทางผ่านสู่บทที่ 2</span>
+          <span class="quiz-step-count">มินิเกมพิเศษ</span>
+        </div>
+      </div>
+
+      <div class="minigame-content">
+        <h2 class="minigame-title">“ จงผ่านประตูบานนี้ไป ”</h2>
+        <p class="minigame-desc"><span class="thai-phrase">แตะประตูตอนที่วงแสงหดเป็น<strong class="gold-text">สีทอง</strong></span> <span class="thai-phrase">เพื่อปลุกอักษรเวททั้ง 3</span></p>
+
+        <div class="door-stage">
+        <div class="stone-door-container" id="doorContainer">
+          <div class="door-frame">
+            <div class="door-arch"></div>
+            <!-- Glowing light revealed behind door -->
+            <div class="door-portal-glow" id="doorPortalGlow">
+              <div class="portal-rays"></div>
+              <img class="portal-mascot-img" src="mascot_motion.gif" alt="">
+            </div>
+            <div class="door-wing" id="doorWing">
+              <div class="door-wood-grain"></div>
+              <div class="door-iron-hinge top"></div>
+              <div class="door-iron-hinge bottom"></div>
+              <!-- 3 runes that light up with good knocks -->
+              <div class="door-runes">
+                <span class="door-rune">✦</span>
+                <span class="door-rune">☾</span>
+                <span class="door-rune">★</span>
+              </div>
+              <div class="door-handle" id="doorKnocker">
+                <div class="knocker-ring"></div>
+                <div class="knock-approach" id="knockApproach"></div>
+              </div>
+            </div>
+          </div>
+          <!-- Sparks -->
+          <div class="door-particles-wrap" id="doorParticles"></div>
+        </div>
+        </div>
+
+        <div class="mg-feedback" id="doorFeedback"></div>
+
+        <div class="knock-counter-bar">
+          <div class="knock-pills" id="knockPills">
+            <span class="knock-pill"></span>
+            <span class="knock-pill"></span>
+            <span class="knock-pill"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================== -->
+    <!-- SCREEN 7B: MINI-GAME 2 - CATCH THE COLOR DROPS -->
+    <!-- ============================================== -->
+    <section class="screen mg-screen" id="screenCatchMiniGame">
+      <div class="quiz-header">
+        <div class="quiz-progress-bar-wrap">
+          <div class="quiz-progress-track">
+            <div class="quiz-progress-current" style="width: 45%;"></div>
+          </div>
+        </div>
+        <div class="quiz-meta-row">
+          <span class="quiz-chapter-tag">จบบทที่ 2 • ทางผ่านสู่บทที่ 3</span>
+          <span class="quiz-step-count">มินิเกมพิเศษ</span>
+        </div>
+      </div>
+
+      <div class="minigame-content">
+        <h2 class="minigame-title">“ เก็บหยดสีที่ร่วงจากฟ้า ”</h2>
+        <p class="minigame-desc">เลื่อนโหลแก้วไปรับหยดสีให้เต็มโหล</p>
+
+        <div class="catch-hud">
+          <span class="catch-score">🫙 <strong id="catchCount">0</strong> / 12</span>
+          <div class="catch-timer"><div class="catch-timer-fill" id="catchTimerFill"></div></div>
+        </div>
+
+        <div class="catch-arena" id="catchArena">
+          <canvas id="catchCanvas"></canvas>
+          <div class="mg-feedback" id="catchFeedback"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================== -->
+    <!-- SCREEN 8: MINI-GAME 3 - PAINT THE CITY BACK     -->
+    <!-- ============================================== -->
+    <section class="screen mg-screen" id="screenPaintMiniGame">
+      <div class="quiz-header">
+        <div class="quiz-progress-bar-wrap">
+          <div class="quiz-progress-track">
+            <div class="quiz-progress-current" style="width: 90%;"></div>
+          </div>
+        </div>
+        <div class="quiz-meta-row">
+          <span class="quiz-chapter-tag">บทที่ 5 • คืนเทศกาล</span>
+          <span class="quiz-step-count">คืนสีสัน</span>
+        </div>
+      </div>
+
+      <div class="minigame-content">
+        <h2 class="minigame-title">“ ถึงเวลาคืนสีให้ทั้งเมือง ”</h2>
+        <p class="minigame-desc">ถูนิ้วหรือเมาส์ไปบนภาพ สีจริงของ Dream City จะค่อย ๆ กลับมา</p>
+
+        <div class="paint-canvas-wrapper" id="paintCanvasWrapper">
+          <!-- Full-color painting underneath -->
+          <img class="paint-city-color" src="bg/city_color.jpg" alt="">
+          <!-- Gray layer that gets rubbed away -->
+          <canvas id="scratchPaintCanvas"></canvas>
+          <!-- Sparkles & fireworks -->
+          <canvas id="paintFxCanvas"></canvas>
+          <div class="paint-celebrate-overlay" id="paintCelebrateOverlay">
+            <div class="paint-check-icon">🌈</div>
+            <h3>Dream City กลับมามีสีแล้ว!</h3>
+          </div>
+        </div>
+
+        <div class="paint-progress-bar-box">
+          <div class="paint-progress-bar">
+            <div class="paint-progress-fill" id="paintProgressFill" style="width: 0%;"></div>
+          </div>
+          <div class="paint-prompt-text" id="paintPromptText">
+            คืนสีแล้ว <span id="paintPercentText">0%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================== -->
+    <!-- SCREEN 9: FINAL GATE (TRAVELER PASS PROMPT)   -->
+    <!-- ============================================== -->
+    <section class="screen" id="screenFinalGate">
+      <div class="gate-head">
+        <div class="chapter-badge">บัตรผ่านนักเดินทาง</div>
+        <h2 class="section-title gate-title">✦ ประตูสุดท้าย ✦</h2>
+        <p class="subtitle-quote gate-sub">
+          ก่อนเธอจะก้าวขึ้นเวทีใหญ่ ผู้เฝ้าประตูขอดูบัตรผ่านสักใบ
+        </p>
+      </div>
+
+      <!-- The big double gate: tap it fast to open -->
+      <div class="grand-gate-stage">
+        <div class="grand-gate" id="grandGate">
+          <div class="gate-aura" id="gateAura"></div>
+          <div class="gate-arch">
+            <div class="gate-keystone">★</div>
+            <div class="gate-runes">✦ ☾ ✦</div>
+            <div class="gate-doorway">
+              <!-- light waiting behind the door -->
+              <div class="gate-light"></div>
+              <div class="gate-wing left">
+                <div class="gate-panel top"></div>
+                <div class="gate-panel bottom"></div>
+                <div class="gate-knocker"><span></span></div>
+              </div>
+              <div class="gate-wing right">
+                <div class="gate-panel top"></div>
+                <div class="gate-panel bottom"></div>
+                <div class="gate-knocker"><span></span></div>
+              </div>
+              <!-- light leaking through the seam; grows with every knock -->
+              <div class="gate-crack" id="gateCrack"></div>
+            </div>
+          </div>
+          <div class="gate-sparks" id="gateSparks"></div>
+        </div>
+      </div>
+
+      <div class="gate-bottom">
+        <div class="gate-power">
+          <div class="gate-power-fill" id="gatePowerFill"></div>
+        </div>
+        <div class="gate-hint" id="gateHint">👆 คลิก/แตะประตูรัว ๆ เพื่อเปิดประตู &amp; กรอกบัตรผ่าน</div>
+      </div>
+    </section>
+
+    <!-- ============================================== -->
+    <!-- SCREEN 10: TRAVELER PASS FORM                  -->
+    <!-- ============================================== -->
+    <section class="screen" id="screenPassForm">
+      <div class="quiz-header">
+        <div class="quiz-progress-bar-wrap">
+          <div class="quiz-progress-track">
+            <div class="quiz-progress-current" style="width: 95%;"></div>
+          </div>
+        </div>
+        <div class="quiz-meta-row">
+          <span class="quiz-chapter-tag">บัตรผ่านนักเดินทาง</span>
+          <span class="quiz-step-count">แบบฟอร์มข้อมูล</span>
+        </div>
+      </div>
+
+      <div class="pass-form-scrollable">
+        <h2 class="form-main-heading">✦ บัตรผ่านนักเดินทาง ✦</h2>
+        <p class="form-sub-heading">
+          <span class="thai-phrase">กรอกเท่าที่สะดวกได้เลย</span> <span class="thai-phrase">ข้อไหนไม่อยากตอบก็ข้ามได้นะ</span><br>
+          <span class="form-optional-note">ทุกข้อไม่บังคับ • แตะตัวเลือกซ้ำเพื่อยกเลิก</span>
+        </p>
+
+        <form id="travelerPassForm" onsubmit="return false;">
+          <!-- 1. ชื่อเล่น -->
+          <div class="form-group">
+            <label class="form-label" for="inputNickname">
+              <span class="form-q-num">1.</span> ชื่อเล่นของเธอ
+            </label>
+            <input type="text" id="inputNickname" class="form-input" placeholder="พิมพ์ชื่อเล่น หรือนามแฝงสุดคูล..."
+              maxlength="20" autocomplete="off">
+          </div>
+
+          <!-- 2. ตอนนี้เรียนอยู่ชั้นไหน -->
+          <div class="form-group">
+            <label class="form-label">
+              <span class="form-q-num">2.</span> ตอนนี้เรียนอยู่ชั้นไหน
+            </label>
+            <div class="chip-options-grid" id="gradeChipGroup">
+              <button type="button" class="chip-btn" data-value="ม.3">ม.3</button>
+              <button type="button" class="chip-btn" data-value="ม.4">ม.4</button>
+              <button type="button" class="chip-btn" data-value="ม.5">ม.5</button>
+              <button type="button" class="chip-btn" data-value="ม.6">ม.6</button>
+              <button type="button" class="chip-btn" data-value="ปวช.">ปวช.</button>
+              <button type="button" class="chip-btn" data-value="ปวส.">ปวส.</button>
+              <button type="button" class="chip-btn" data-value="ปริญญาตรี/บุคคลทั่วไป">อื่นๆ</button>
+            </div>
+            <input type="hidden" id="inputGrade" value="">
+          </div>
+
+          <!-- 3. เรียนสายอะไรอยู่ -->
+          <div class="form-group">
+            <label class="form-label">
+              <span class="form-q-num">3.</span> เรียนสายอะไรอยู่
+            </label>
+            <div class="chip-options-grid" id="trackChipGroup">
+              <button type="button" class="chip-btn" data-value="วิทย์-คณิต">วิทย์-คณิต</button>
+              <button type="button" class="chip-btn" data-value="ศิลป์-คำนวณ">ศิลป์-คำนวณ</button>
+              <button type="button" class="chip-btn" data-value="ศิลป์-ภาษา">ศิลป์-ภาษา</button>
+              <button type="button" class="chip-btn" data-value="สายอาชีพ/เทคโนโลยี">สายอาชีพ</button>
+              <button type="button" class="chip-btn" data-value="อื่นๆ">อื่นๆ</button>
+            </div>
+            <input type="hidden" id="inputTrack" value="">
+          </div>
+
+          <!-- 4. อยู่จังหวัดอะไร -->
+          <div class="form-group">
+            <label class="form-label" for="selectProvince">
+              <span class="form-q-num">4.</span> อยู่จังหวัดอะไร
+            </label>
+            <select id="selectProvince" class="form-select">
+              <option value="" selected>— ไม่ระบุ —</option>
+              <option value="กรุงเทพมหานคร">กรุงเทพมหานคร</option>
+              <option value="นนทบุรี">นนทบุรี</option>
+              <option value="ปทุมธานี">ปทุมธานี</option>
+              <option value="สมุทรปราการ">สมุทรปราการ</option>
+              <option value="เชียงใหม่">เชียงใหม่</option>
+              <option value="ขอนแก่น">ขอนแก่น</option>
+              <option value="นครราชสีมา">นครราชสีมา</option>
+              <option value="ชลบุรี">ชลบุรี</option>
+              <option value="สงขลา">สงขลา</option>
+              <option value="ภูเก็ต">ภูเก็ต</option>
+              <option value="อื่นๆ (ต่างจังหวัด)">อื่นๆ</option>
+            </select>
+          </div>
+
+          <!-- 5. รู้จักคณะ/กิจกรรมจากที่ไหน -->
+          <div class="form-group">
+            <label class="form-label">
+              <span class="form-q-num">5.</span> รู้จักกิจกรรมนี้จากที่ไหน (เลือกได้ตามจริง)
+            </label>
+            <div class="chip-options-grid compact" id="sourceChipGroup">
+              <button type="button" class="chip-btn" data-value="Instagram">Instagram</button>
+              <button type="button" class="chip-btn" data-value="TikTok">TikTok</button>
+              <button type="button" class="chip-btn" data-value="Facebook">Facebook</button>
+              <button type="button" class="chip-btn" data-value="เพื่อน/รุ่นพี่">เพื่อน/รุ่นพี่</button>
+              <button type="button" class="chip-btn" data-value="งาน Open House">งานกิจกรรม</button>
+            </div>
+            <input type="hidden" id="inputSource" value="">
+          </div>
+
+          <div class="form-action-row">
+            <button type="button" class="landing-start-btn pass-submit-btn" id="btnSubmitPass">
+              <span class="btn-text"><span class="thai-phrase">ออกบัตรผ่าน</span><span class="thai-phrase">นักเดินทาง</span></span>
+              <span class="btn-arrow">❯</span>
+            </button>
+            <button type="button" class="pass-skip-btn" id="btnSkipPass" title="ข้ามการกรอกข้อมูลทั้งหมด">
+              ไม่สะดวก<br>กรอกข้อมูล
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ============================================== -->
+    <!-- SCREEN 11: TICKET PRINTING / PASS ANIMATION    -->
+    <!-- ============================================== -->
+    <section class="screen" id="screenTicketPrint">
+      <div class="ticket-dispenser-wrapper">
+        <h2 class="dispenser-title">
+          ได้มาแล้ว....<br>
+          <span class="highlight-text-pop">บัตรผ่านนักเดินทาง</span>
+        </h2>
+
+        <!-- The Animated Receipt / Ticket Roll -->
+        <div class="ticket-slot-machine">
+          <div class="slot-head"></div>
+          <!-- light that bursts out of the slot when the ticket is torn off -->
+          <div class="slot-light" id="slotLight">
+            <div class="slot-rays"></div>
+            <div class="slot-beam"></div>
+            <div class="slot-flash"></div>
+            <div class="slot-sparks" id="slotSparks"></div>
+          </div>
+          <div class="ticket-stub" id="ticketStub"></div>
+
+          <div class="receipt-ticket" id="animatedReceiptTicket" role="button" tabindex="0" aria-label="ดึงบัตรผ่านลงมาเพื่อรับบัตร">
+            <div class="ticket-cut-edge top-edge"></div>
+
+            <div class="ticket-inner-content">
+              <div class="ticket-brand">
+                <span class="brand-code">DREAM CITY PASS 2026</span>
+                <span class="ticket-logo-mark">✧ SDM ✧</span>
+              </div>
+              <div class="ticket-divider-dash"></div>
+
+              <div class="ticket-row">
+                <span class="t-label">นักเดินทาง:</span>
+                <strong class="t-val" id="receiptNickname">นักเดินทาง</strong>
+              </div>
+              <div class="ticket-row">
+                <span class="t-label">ระดับชั้น:</span>
+                <strong class="t-val" id="receiptGrade">ม.6</strong>
+              </div>
+              <div class="ticket-row">
+                <span class="t-label">แผนการเรียน:</span>
+                <strong class="t-val" id="receiptTrack">วิทย์-คณิต</strong>
+              </div>
+              <div class="ticket-row">
+                <span class="t-label">จังหวัด:</span>
+                <strong class="t-val" id="receiptProvince">กรุงเทพฯ</strong>
+              </div>
+
+              <div class="ticket-divider-dash"></div>
+
+              <p class="receipt-quote">
+                ไปดูเส้นทางต่อไปของเธอได้เลย<br>
+                ว่าจะได้เป็นนักเดินทางแบบไหน<br>
+                จะใช่แบบที่เธอหวังมั้ยนะ ....<br>
+                <strong class="good-luck-text">“ ขอให้เธอโชคดี ”</strong>
+              </p>
+
+              <!-- Stylized Barcode -->
+              <div class="barcode-graphic">
+                <div class="barcode-lines"></div>
+                <span class="barcode-num">SDM-2026-DISCOVERY</span>
+              </div>
+            </div>
+
+            <div class="ticket-cut-edge bottom-edge"></div>
+          </div>
+        </div>
+
+        <!-- Pull the ticket down to tear it off -> character card -->
+        <div class="ticket-pull-hint" id="ticketPullHint">
+          <div class="pull-track"><div class="pull-fill" id="ticketPullFill"></div></div>
+          <span class="pull-text" id="ticketPullText"><span class="pull-arrow">⬇</span> ดึงบัตรผ่านลงมาเพื่อฉีกรับบัตร</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================== -->
+    <!-- SCREEN 11B: CHARACTER CARD REVEAL (FLIP CARD)  -->
+    <!-- ============================================== -->
+    <section class="screen" id="screenCard">
+      <header class="tc-head">
+        <div class="chapter-badge">การ์ดนักเดินทางของเธอ</div>
+        <h2 class="tc-title" id="tcHeadline">✦ เปิดการ์ดประจำตัว ✦</h2>
+        <p class="tc-sub" id="tcHint">แตะการ์ดเพื่อพลิกดูด้านหลัง</p>
+      </header>
+
+      <div class="tc-stage" id="tcStage">
+        <!-- rays + sparkles that burst out when the card is revealed -->
+        <div class="tc-rays" id="tcRays"></div>
+        <div class="tc-burst" id="tcBurst"></div>
+
+        <!-- tilt wrapper (follows finger / mouse) -> flipper (front/back) -->
+        <div class="tc-tilt" id="tcTilt">
+          <div class="tc-card" id="tcCard" role="button" tabindex="0" aria-label="การ์ดนักเดินทาง แตะเพื่อพลิก">
+
+            <!-- FRONT: character card -->
+            <div class="tc-face tc-front" id="tcFront">
+              <div class="tc-deco" id="tcDeco"></div>
+              <div class="tc-frame"></div>
+              <div class="tc-label">
+                <span class="tc-color-en" id="tcColorEn">BLUE</span>
+                <span class="tc-color-th" id="tcColorTh">สีน้ำเงิน</span>
+              </div>
+              <div class="tc-art">
+                <div class="tc-art-glow"></div>
+                <!-- glowing ring that orbits the character -->
+                <div class="tc-orbit"><span></span><span></span><span></span></div>
+                <img class="tc-char" id="tcChar" src="cards/char_dgd.webp" alt="">
+                <!-- little lights rising around the character -->
+                <div class="tc-rise" id="tcRise"></div>
+                <div class="tc-orbit front"><span></span><span></span><span></span></div>
+              </div>
+              <div class="tc-bottom">
+                <span class="tc-code" id="tcCode">DGD</span>
+                <h3 class="tc-name" id="tcName">ประกายแสงกราฟิกดิจิทัล</h3>
+                <p class="tc-meaning" id="tcMeaning">สื่อถึงความทันสมัย ความคิดสร้างสรรค์ และเทคโนโลยี</p>
+              </div>
+              <div class="tc-sparkles" id="tcSparkles"></div>
+              <div class="tc-holo"></div>
+              <div class="tc-shine"></div>
+            </div>
+
+            <!-- BACK: event logo -->
+            <div class="tc-face tc-back">
+              <div class="tc-back-pattern"></div>
+              <div class="tc-frame gold"></div>
+              <div class="tc-back-top">✦ DREAM CITY PASS 2026 ✦</div>
+              <img class="tc-back-logo" src="logo_stream.png" alt="คืนสุดท้ายก่อนสีจะหายไป">
+              <!-- light ribbons that fly into the logo (like the first screen) -->
+              <canvas class="tc-back-fx" id="tcBackFx"></canvas>
+              <div class="tc-back-bottom">
+                <span>IMAGINE DESIGN EVENT</span>
+                <strong>School of Digital Media</strong>
+              </div>
+              <div class="tc-holo"></div>
+              <div class="tc-shine"></div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <footer class="tc-foot">
+        <button type="button" class="tc-flip-btn tc-save-btn" id="btnSaveCard">📸 บันทึกการ์ด</button>
+        <button type="button" class="landing-start-btn tc-next-btn" id="btnCardToResult">
+          <span class="btn-text">ดูคำอธิบายตัวละคร</span>
+          <span class="btn-arrow">❯</span>
+        </button>
+      </footer>
+    </section>
+
+    <!-- ============================================== -->
+    <!-- SCREEN 12: FINAL RESULT SCREEN (5 ARCHETYPES)  -->
+    <!-- ============================================== -->
+    <section class="screen" id="screenResult">
+      <div class="result-scrollable">
+
+        <!-- Header Star Tag -->
+        <div class="result-celestial-head">
+          <div class="result-sparkle-star">✦</div>
+          <div class="result-subtitle-tag">สรุปเส้นทางแห่งตัวตน</div>
+        </div>
+
+        <!-- The Beautiful Archetype Result Card (Exportable/Shareable) -->
+        <div class="traveler-id-card" id="exportableCard">
+          <div class="card-border-ornament top-left"></div>
+          <div class="card-border-ornament top-right"></div>
+          <div class="card-border-ornament bottom-left"></div>
+          <div class="card-border-ornament bottom-right"></div>
+
+          <!-- Card Header & Archetype Title -->
+          <div class="card-head">
+            <h1 class="archetype-name" id="resultArchetypeName">นักรังสรรค์จินตนาการ</h1>
+            <div class="archetype-code-badge" id="resultBranchCode">[DGA]</div>
+          </div>
+
+          <div class="archetype-quote" id="resultQuote">
+            "ภาพวาดของเธอคือสีแรกที่ย้อมเมืองให้กลับมามีชีวิต ทุกคนเงยหน้ามองแล้วพูดตรงกันว่า
+            'นี่แหละโลกที่เราเคยฝันถึง'"
+          </div>
+
+          <!-- Character Illustration Spotlight -->
+          <div class="character-spotlight-area">
+            <div class="char-cloud-bg" id="charCloudBg"></div>
+            <div class="char-illustration-wrap" id="charIllustration">
+              <!-- SVG Character Art rendered dynamically -->
+            </div>
+            <div class="char-float-accessory" id="charAccessory">🎨</div>
+          </div>
+
+          <!-- Personality Tags -->
+          <div class="personality-tags-bar" id="resultTagList">
+            <span class="trait-tag tag-purple">CREATIVE</span>
+            <span class="trait-tag tag-dark">CURIOUS</span>
+            <span class="trait-tag tag-pink">EXPRESSIVE</span>
+            <span class="trait-tag tag-blue">DREAMER</span>
+          </div>
+
+          <!-- In-depth Description -->
+          <div class="archetype-description-box" id="resultDescription">
+            คุณคือผู้มีจินตนาการไร้ขอบเขต มองเห็นความเป็นไปได้ในสิ่งธรรมดา
+            และเปลี่ยนแรงบันดาลใจรอบตัวให้กลายเป็นสิ่งสร้างสรรค์ที่ไม่เหมือนใคร คุณรักอิสระทางความคิด กล้าที่จะแตกต่าง
+            และเชื่อว่าโลกใบนี้ยังมีเรื่องราวอีกมากมายที่รอให้คุณรังสรรค์ขึ้นมา
+          </div>
+
+          <!-- 5-Dimension Radar Chart of Scores -->
+          <div class="score-radar-section">
+            <h4 class="radar-title">✦ สัดส่วนพลังนักเดินทาง 5 สาขา ✦</h4>
+            <div class="radar-canvas-wrap">
+              <canvas id="scoreRadarCanvas" width="300" height="240"></canvas>
+            </div>
+            <div class="scores-chips-row" id="scoreChipsRow">
+              <!-- Individual scores displayed as pills -->
+            </div>
+          </div>
+
+          <!-- Career Paths -->
+          <div class="career-section">
+            <h4 class="career-title">💼 เส้นทางอาชีพที่สะท้อนตัวคุณ:</h4>
+            <p class="career-list-text" id="resultCareerList">
+              Illustrator, Concept Artist, Character Designer, Webtoon / Comic Artist, Storyboard Artist, Background
+              Artist, Art Toy Designer, Sticker / LINE Creator, Visual Development Artist
+            </p>
+          </div>
+
+          <!-- Study Field / Major at SDM -->
+          <div class="study-faculty-banner">
+            <span class="faculty-pin">🎓 เรียนได้ที่:</span>
+            <strong class="faculty-name" id="resultFacultyName">สาขา Digital Arts</strong>
+            <span class="faculty-school">School of Digital Media (SDM)</span>
+          </div>
+
+          <!-- Card Traveler Stamp -->
+          <div class="card-stamp-footer">
+            <div class="user-stamp-info">
+              <span class="stamp-traveler-label">นักเดินทาง:</span>
+              <strong id="stampTravelerName">คุณนักเดินทาง</strong>
+              <span id="stampGradeTag">ม.6 • กรุงเทพฯ</span>
+            </div>
+            <div class="stamp-seal">
+              <span>CERTIFIED</span>
+              <strong>DREAM CITY</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Result Action Buttons -->
+        <div class="result-action-buttons">
+          <button class="primary-btn glow-btn btn-full" id="btnDownloadCard">
+            <span class="btn-text">📸 บันทึกการ์ดนักเดินทาง</span>
+          </button>
+          <button class="secondary-btn btn-full" id="btnRestartQuiz">
+            <span>🔄 เริ่มต้นผจญภัยใหม่อีกครั้ง</span>
+          </button>
+          <!-- half: explore the 5 majors | half: apply to study (opens SPU quota page) -->
+          <div class="result-split-row">
+            <button class="outline-btn" id="btnShowAllMajors">
+              <span>📚 สำรวจทั้ง 5 สาขา</span>
+            </button>
+            <a class="apply-btn" id="btnApplyStudy" href="https://www.spu.ac.th/quota70-1/" target="_blank" rel="noopener">
+              <span>📝 สมัครเรียน</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Modal / Expandable: All 5 Majors info -->
+        <div class="all-majors-modal" id="allMajorsModal">
+          <div class="modal-card">
+            <div class="modal-header">
+              <h3>5 สาขาใน School of Digital Media</h3>
+              <button class="modal-close-btn" id="btnCloseMajorsModal">✕</button>
+            </div>
+            <div class="majors-list-scroll">
+              <div class="major-item dga">
+                <h4>1. Digital Arts (DGA)</h4>
+                <p>นักรังสรรค์จินตนาการ: โลกแห่งภาพวาด คอนเซ็ปต์อาร์ต ตัวละคร การ์ตูน เว็บตูน และอาร์ตทอย</p>
+              </div>
+              <div class="major-item dgd">
+                <h4>2. Digital Design (DGD)</h4>
+                <p>นักสร้างอัตลักษณ์แห่งอนาคต: การออกแบบกราฟิก แบรนดิ้ง UI/UX ดีไซน์ระบบ และโมชั่นกราฟิก</p>
+              </div>
+              <div class="major-item igd">
+                <h4>3. Interactive & Game Design (IGD)</h4>
+                <p>นักสร้างเป้าหมายแห่งเกม: ผู้พัฒนาเกม เกมดีไซน์ ระบบอินเทอร์แอคทีฟ และเทคโนโลยีเสมือนจริง VR/AR</p>
+              </div>
+              <div class="major-item afx">
+                <h4>4. Animation & Visual Effects (AFX)</h4>
+                <p>ผู้มอบชีวิตแด่ภาพ: แอนิเมชัน 2D/3D เทคนิคพิเศษ แสงเงา และมายากลภาพยนตร์ระดับสากล</p>
+              </div>
+              <div class="major-item den">
+                <h4>5. Digital Entertainment (DEN)</h4>
+                <p>ผู้จุดประกายเวทีแห่งความสุข: คอนเทนต์ครีเอเตอร์ ไลฟ์สตรีม โปรดิวเซอร์สื่อ และอีเวนต์ดิจิทัล</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Background music (loops forever; toggled by #soundToggleBtn / #soundIcon) -->
+  <audio id="bgmAudio" src="assets/Y2Mate.is%20-%201_%20_%20_%20.mp3" loop preload="none" playsinline></audio>
+
+  <!-- Audio Effects Generator (Web Audio API Synthesizer) -->
+  <script src="audio_effects.js"></script>
+  <!-- Ambient background FX: floating bokeh + occasional shooting stars -->
+  <script src="ambient_fx.js"></script>
+  <!-- Illustrated background: parallax layers & flickering house lights -->
+  <script src="dream_scene.js"></script>
+  <!-- Wind Stream & Particle Motion Engine for Logo Convergence -->
+  <script src="wind_logo_animation.js"></script>
+  <!-- Quiz Logic, Mini-games, Card Generator, and Router -->
+  <!-- Mini-games between chapters (door rhythm, catch the colors, paint the city) -->
+  <script src="minigames.js"></script>
+  <!-- Character card reveal (flip card after the traveler pass) -->
+  <script src="card.js"></script>
+  <script src="app.js"></script>
+</body>
+
+</html>
